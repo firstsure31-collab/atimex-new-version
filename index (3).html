@@ -2023,6 +2023,7 @@
         const friendly = providerMissing
           ? "Google login এখনো Supabase-এ enable করা হয়নি। Authentication → Providers → Google-এ Client ID ও Client Secret configure করে Enable করতে হবে।"
           : message;
+        switchAuthMode("login");
         atiearnSetAuthNotice(friendly, "error");
         showToast(friendly);
       } finally {
