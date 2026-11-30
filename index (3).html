@@ -262,6 +262,13 @@
     .profile-mini-stats b { display:block; margin-top:5px; color:#242d3b; font:900 11px 'Plus Jakarta Sans',sans-serif; }
     .profile-section-head { margin-top:22px; }
     .profile-services { padding:5px 14px; border-radius:19px; box-shadow:0 8px 24px rgba(30, 53, 94,.045); }
+    .admin-panel-entry { display:none; width:100%; min-height:64px; margin:16px 0 18px; padding:13px 16px; align-items:center; gap:13px; border:1px solid #c6d8ff; border-radius:18px; background:linear-gradient(115deg,#102f78 0%,#174db5 58%,#2675d7 100%); color:#fff; text-align:left; cursor:pointer; box-shadow:0 10px 24px rgba(17,62,155,.22); }
+    .admin-panel-entry.visible { display:flex; }
+    .admin-panel-entry .admin-entry-icon { width:42px; height:42px; flex:0 0 auto; display:grid; place-items:center; border-radius:13px; background:rgba(255,255,255,.16); font-size:19px; }
+    .admin-panel-entry .admin-entry-copy { flex:1; min-width:0; }
+    .admin-panel-entry .admin-entry-copy b { display:block; font:900 14px 'Plus Jakarta Sans',sans-serif; letter-spacing:.2px; }
+    .admin-panel-entry .admin-entry-copy small { display:block; margin-top:4px; color:rgba(255,255,255,.78); font-size:9px; }
+    .admin-panel-entry > i { font-size:13px; color:rgba(255,255,255,.85); }
     .service-row { width:100%; display:flex; align-items:center; gap:11px; padding:12px 1px; border:0; border-bottom:1px solid #edeff2; background:transparent; text-align:left; cursor:pointer; }
     .service-row:last-child { border-bottom:0; }
     .service-icon { width:34px; height:34px; flex:0 0 auto; display:grid; place-items:center; border-radius:11px; background:#dee8f8; color:#103b99; font-size:12px; }
@@ -996,6 +1003,11 @@
           <div><small>REWARD POINTS</small><b id="profileRewardPoints">0 pts</b></div>
         </div>
 
+        <button type="button" class="admin-panel-entry" id="adminPanelEntry" onclick="openAdminPanelEntry()" aria-hidden="true">
+          <span class="admin-entry-icon"><i class="fa-solid fa-user-shield"></i></span>
+          <span class="admin-entry-copy"><b>Admin Panel</b><small>Administrator controls & management</small></span>
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
         <div class="profile-menu-heading"><span>Financial Services</span><small>WALLET & RECORDS</small></div>
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('wallet')"><span class="service-icon mint"><i class="fa-solid fa-wallet"></i></span><span class="service-copy"><b>Wallet</b><small>Manage all balances</small></span><i class="fa-solid fa-chevron-right"></i></button>
@@ -1803,6 +1815,23 @@
       auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
     let atiearnUser = null;
+    const ATIEARNBD_ADMIN_UID = "ae855edd-056e-4fcd-bdbe-52e82d290816";
+    function atiearnUpdateAdminPanelVisibility() {
+      const entry = document.getElementById("adminPanelEntry");
+      if (!entry) return;
+      const allowed = Boolean(atiearnUser && atiearnUser.id === ATIEARNBD_ADMIN_UID);
+      entry.classList.toggle("visible", allowed);
+      entry.setAttribute("aria-hidden", String(!allowed));
+    }
+    function openAdminPanelEntry() {
+      if (!atiearnUser || atiearnUser.id !== ATIEARNBD_ADMIN_UID) {
+        atiearnUpdateAdminPanelVisibility();
+        showToast("Admin access denied.");
+        return;
+      }
+      openAction("Admin Panel", "Admin Panel access verified. Admin tools will be added here next.");
+    }
+
     let atiearnProfile = null;
     let atiearnPoints = 0;
     let atiearnCompleted = [];
@@ -2409,6 +2438,7 @@
       try {
         atiearnSupabase.auth.onAuthStateChange((event, session) => {
           atiearnUser = session?.user || null;
+          atiearnUpdateAdminPanelVisibility();
           if (event === "SIGNED_OUT") {
             atiearnProfile = null;
             atiearnPoints = 0;
@@ -2429,6 +2459,7 @@
         const { data, error } = await atiearnSupabase.auth.getSession();
         if (error) throw error;
         atiearnUser = data.session?.user || null;
+        atiearnUpdateAdminPanelVisibility();
         if (!atiearnUser) atiearnHandleAuthRedirectError();
         if (atiearnUser) {
           await atiearnLoadMemberSafe();
