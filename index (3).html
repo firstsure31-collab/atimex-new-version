@@ -1955,7 +1955,14 @@
         }
       } catch (error) {
         const message = error?.message || "Registration সম্পন্ন হয়নি।";
-        if (/already registered|already exists/i.test(message)) {
+        const errorCode = String(error?.code || error?.error_code || "");
+        if (errorCode === "over_email_send_rate_limit" || /email rate limit exceeded/i.test(message)) {
+          atiearnSetAuthNotice(
+            "Supabase-এর default email service-এর project-wide sending limit শেষ হয়েছে। তাই confirmation email পাঠানো যায়নি। বারবার Register বা Resend চাপবেন না। Production signup চালু করতে project owner-কে custom SMTP configure করতে হবে।",
+            "warning"
+          );
+          atiearnSetResendVisible(false);
+        } else if (/already registered|already exists/i.test(message)) {
           const loginEmail = document.getElementById("loginEmail");
           if (loginEmail) loginEmail.value = email;
           switchAuthMode("login");
