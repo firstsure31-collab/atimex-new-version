@@ -304,6 +304,10 @@
     .auth-google i { color:#4285f4; font-size:14px; }
     .auth-login-line { margin:13px 0 0; text-align:center; color:#848992; font-size:9px; }
     .auth-login-line button { border:0; padding:0; background:transparent; color:#09329a; font-weight:900; cursor:pointer; }
+    .auth-status-note { margin:12px 0 2px; padding:11px 12px; border:1px solid #d8e5f6; border-radius:12px; background:#f2f7ff; color:#25466c; font:600 10px/1.55 'DM Sans',sans-serif; }
+    .auth-status-note[hidden], .auth-resend[hidden] { display:none !important; }
+    .auth-resend { width:100%; min-height:39px; margin-top:8px; border:1px solid #d7e2f2; border-radius:11px; background:#fff; color:#123b91; font:800 10px 'DM Sans',sans-serif; cursor:pointer; }
+    .auth-resend:disabled { opacity:.55; cursor:wait; }
     .auth-security-note { display:flex; align-items:center; gap:11px; margin-top:18px; padding:14px; border-radius:18px; background:#142541; color:#fff; }
     .auth-security-note > span { width:37px; height:37px; flex:0 0 auto; display:grid; place-items:center; border-radius:12px; background:#fff; color:#0c349c; font-size:16px; }
     .auth-security-note b { display:block; font-size:10px; }
@@ -1138,6 +1142,8 @@
             <div class="auth-input-wrap auth-password-row"><i class="fa-solid fa-lock"></i><input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="auth-eye" type="button" aria-label="Show password" onclick="toggleAuthPassword('loginPassword',this)"><i class="fa-regular fa-eye"></i></button></div>
             <button class="gbtn full auth-submit" type="submit"><i class="fa-solid fa-arrow-right-to-bracket"></i> LOGIN</button>
           </form>
+          <p class="auth-status-note" id="authStatusNote" role="status" aria-live="polite" hidden></p>
+          <button class="auth-resend" id="authResendBtn" type="button" onclick="atiearnResendSignupEmail()" hidden>RESEND CONFIRMATION EMAIL</button>
           <div class="auth-or"><span></span> OR <span></span></div>
           <button class="auth-google" type="button" onclick="googlePreview()"><i class="fa-brands fa-google"></i> Continue with Google</button>
           <p class="auth-login-line">New to ATIEARNBD? <button type="button" onclick="switchAuthMode('register')">Create an account</button></p>
@@ -1147,9 +1153,8 @@
           <div class="auth-or"><span></span> OR <span></span></div>
           <button class="auth-google" type="button" onclick="googlePreview()"><i class="fa-brands fa-google"></i> Continue with Google</button>
         </div>
-        <button type="button" class="auth-skip" onclick="closeRegisterPreview()"><i class="fa-solid fa-forward-step"></i> Skip for now</button>
-        <div class="auth-security-note"><span><i class="fa-solid fa-shield-halved"></i></span><div><b>ATIEARNBD Member Access</b><small>Authentication and account security will be connected in the next development stage.</small></div></div>
-        <p class="auth-bottom-note">Account registration and sign-in are not connected yet.</p>
+        <div class="auth-security-note"><span><i class="fa-solid fa-shield-halved"></i></span><div><b>ATIEARNBD Member Access</b><small>Secure account access is handled by Supabase. Confirm your email before your first login.</small></div></div>
+        <p class="auth-bottom-note">Use your registered email and password to sign in.</p>
       </div>
     </div>
   </section>
@@ -1423,6 +1428,12 @@
       document.getElementById('loginModeBtn')?.setAttribute('aria-selected', String(!isRegister));
       const googleArea = document.getElementById('authGoogleArea');
       if (googleArea) googleArea.style.display = isRegister ? 'block' : 'none';
+      if (isRegister) {
+        const note = document.getElementById('authStatusNote');
+        if (note) { note.hidden = true; note.textContent = ''; }
+        const resend = document.getElementById('authResendBtn');
+        if (resend) resend.hidden = true;
+      }
       const screen = document.getElementById('registerPreview');
       if (screen) screen.scrollTop = 0;
     }
@@ -1794,6 +1805,39 @@
     let atiearnPoints = 0;
     let atiearnCompleted = [];
     let atiearnCheckins = [];
+    let atiearnMemberLoadPromise = null;
+
+    function atiearnAuthRedirectUrl() {
+      return "https://atiearnbd.com/";
+    }
+
+    function atiearnSetAuthNotice(message, tone = "info") {
+      const note = document.getElementById("authStatusNote");
+      if (!note) return;
+      note.textContent = message || "";
+      note.hidden = !message;
+      note.dataset.tone = tone;
+    }
+
+    function atiearnSetResendVisible(visible) {
+      const button = document.getElementById("authResendBtn");
+      if (button) button.hidden = !visible;
+    }
+
+    async function atiearnLoadMemberSafe() {
+      if (!atiearnUser) return;
+      if (atiearnMemberLoadPromise) return atiearnMemberLoadPromise;
+      const userId = atiearnUser.id;
+      atiearnMemberLoadPromise = (async () => {
+        if (atiearnUser?.id !== userId) return;
+        await atiearnLoadMember();
+      })();
+      try {
+        return await atiearnMemberLoadPromise;
+      } finally {
+        atiearnMemberLoadPromise = null;
+      }
+    }
 
     function atiearnRequireLogin() {
       if (atiearnUser) return true;
@@ -1829,29 +1873,63 @@
       const password = form.querySelector("#regPassword")?.value || "";
       const confirm = form.querySelector("#regConfirm")?.value || "";
       const mobile = (form.querySelector("#regMobile")?.value || "").trim();
+
+      if (fullName.length < 2) return showToast("কমপক্ষে ২ অক্ষরের নাম লিখুন।");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("সঠিক email address দিন।");
       if (password !== confirm) return showToast("Password এবং Confirm Password মিলছে না।");
       if (!/^01[3-9][0-9]{8}$/.test(mobile)) return showToast("সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।");
       if (password.length < 8) return showToast("Password কমপক্ষে ৮ অক্ষরের হতে হবে।");
+
       const submit = form.querySelector('button[type="submit"]');
       if (submit) { submit.disabled = true; submit.textContent = "CREATING ACCOUNT..."; }
+      atiearnSetAuthNotice("", "info");
+      atiearnSetResendVisible(false);
+
       try {
         const { data, error } = await atiearnSupabase.auth.signUp({
-          email, password,
-          options: { data: { full_name: fullName, mobile_number: mobile } }
+          email,
+          password,
+          options: {
+            data: { full_name: fullName, mobile_number: mobile },
+            emailRedirectTo: atiearnAuthRedirectUrl()
+          }
         });
         if (error) throw error;
-        if (data.session) {
+
+        if (data.session && data.user) {
           atiearnUser = data.user;
-          await atiearnLoadMember();
           document.getElementById("registerPreview")?.classList.remove("show");
           document.body.style.overflow = "";
-          showToast("Account তৈরি হয়েছে। Welcome to ATIEARNBD!");
+          try {
+            await atiearnLoadMemberSafe();
+            showToast("Account তৈরি হয়েছে। Welcome to ATIEARNBD!");
+          } catch (loadError) {
+            showToast("Account তৈরি হয়েছে, তবে profile data load হয়নি: " + (loadError.message || "Please refresh."));
+          }
         } else {
+          const loginEmail = document.getElementById("loginEmail");
+          if (loginEmail) loginEmail.value = email;
           switchAuthMode("login");
-          showToast("Registration হয়েছে। Email verification সম্পন্ন করে Login করুন।");
+          atiearnSetAuthNotice(
+            "Registration request সফল হয়েছে। " + email + " inbox-এর confirmation link খুলুন (Spam/Promotions-ও দেখুন), তারপর Login করুন।",
+            "success"
+          );
+          atiearnSetResendVisible(true);
+          showToast("Confirmation email পাঠানো হয়েছে। Email verify করে Login করুন।");
         }
       } catch (error) {
-        showToast(error.message || "Registration সম্পন্ন হয়নি।");
+        const message = error?.message || "Registration সম্পন্ন হয়নি।";
+        if (/already registered|already exists|email_not_confirmed/i.test(message)) {
+          const loginEmail = document.getElementById("loginEmail");
+          if (loginEmail) loginEmail.value = email;
+          switchAuthMode("login");
+          atiearnSetAuthNotice(
+            "এই email দিয়ে account আগে থেকেই থাকতে পারে। আগে email verify করে Login করুন; mail না পেলে নিচের Resend button চাপুন।",
+            "info"
+          );
+          atiearnSetResendVisible(true);
+        }
+        showToast(message);
       } finally {
         if (submit) { submit.disabled = false; submit.innerHTML = '<i class="fa-solid fa-user-plus"></i> CREATE ACCOUNT'; }
       }
@@ -1863,24 +1941,93 @@
       const email = (form.querySelector("#loginEmail")?.value || "").trim().toLowerCase();
       const password = form.querySelector("#loginPassword")?.value || "";
       const submit = form.querySelector('button[type="submit"]');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("সঠিক email address দিন।");
+      if (!password) return showToast("Password লিখুন।");
       if (submit) { submit.disabled = true; submit.textContent = "LOGGING IN..."; }
+      atiearnSetAuthNotice("", "info");
+      atiearnSetResendVisible(false);
+
       try {
         const { data, error } = await atiearnSupabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        atiearnUser = data.user;
-        await atiearnLoadMember();
+        atiearnUser = data.user || data.session?.user || null;
+        if (!atiearnUser) throw new Error("Login session তৈরি হয়নি। আবার চেষ্টা করুন।");
+
         document.getElementById("registerPreview")?.classList.remove("show");
         document.body.style.overflow = "";
-        showToast("Login successful.");
+        try {
+          await atiearnLoadMemberSafe();
+          showToast("Login successful.");
+        } catch (loadError) {
+          showToast("Login হয়েছে, কিন্তু profile data load হয়নি: " + (loadError.message || "Please refresh."));
+        }
       } catch (error) {
-        showToast(error.message || "Login failed.");
+        const isUnconfirmed = error?.code === "email_not_confirmed" || /email not confirmed/i.test(error?.message || "");
+        if (isUnconfirmed) {
+          atiearnSetAuthNotice(
+            "এই account-এর email এখনো verify হয়নি। Inbox/Spam থেকে confirmation link খুলুন, অথবা নতুন link পাঠাতে নিচের button চাপুন।",
+            "warning"
+          );
+          atiearnSetResendVisible(true);
+          showToast("আগে email confirmation সম্পন্ন করুন।");
+        } else {
+          atiearnSetAuthNotice(error?.message || "Login করা যায়নি। Email ও password আবার দেখুন।", "error");
+          showToast(error?.message || "Login failed. Email ও password যাচাই করুন।");
+        }
       } finally {
         if (submit) { submit.disabled = false; submit.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> LOGIN'; }
       }
     }
 
-    function googlePreview() {
-      showToast("Google sign-in এখনো configure করা হয়নি। Email ও Password ব্যবহার করুন।");
+    async function atiearnResendSignupEmail() {
+      const email = (document.getElementById("loginEmail")?.value || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        atiearnSetAuthNotice("আগে উপরের Email Address ঘরে সঠিক email লিখুন।", "warning");
+        return showToast("Email address লিখুন।");
+      }
+      const button = document.getElementById("authResendBtn");
+      if (button) { button.disabled = true; button.textContent = "SENDING..."; }
+      try {
+        const { error } = await atiearnSupabase.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: atiearnAuthRedirectUrl() }
+        });
+        if (error) throw error;
+        atiearnSetAuthNotice(
+          "Confirmation email আবার পাঠানোর request সফল হয়েছে। Inbox/Spam/Promotions দেখুন।",
+          "success"
+        );
+        showToast("Confirmation email resend করা হয়েছে।");
+      } catch (error) {
+        atiearnSetAuthNotice(error?.message || "Email resend করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।", "error");
+        showToast(error?.message || "Email resend failed.");
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "RESEND CONFIRMATION EMAIL"; }
+      }
+    }
+
+    async function googlePreview() {
+      const buttons = [...document.querySelectorAll(".auth-google")];
+      buttons.forEach(button => { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = "CONNECTING TO GOOGLE..."; });
+      atiearnSetAuthNotice("", "info");
+      try {
+        const { error } = await atiearnSupabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: atiearnAuthRedirectUrl() }
+        });
+        if (error) throw error;
+      } catch (error) {
+        const message = error?.message || "Google sign-in শুরু করা যায়নি।";
+        const providerMissing = /provider.*not enabled|unsupported provider|google.*disabled/i.test(message);
+        const friendly = providerMissing
+          ? "Google login এখনো Supabase-এ enable করা হয়নি। Authentication → Providers → Google-এ Client ID ও Client Secret configure করে Enable করতে হবে।"
+          : message;
+        atiearnSetAuthNotice(friendly, "error");
+        showToast(friendly);
+      } finally {
+        buttons.forEach(button => { button.disabled = false; button.textContent = "Continue with Google"; });
+      }
     }
 
     async function atiearnLoadMember() {
@@ -2177,26 +2324,40 @@
 
     async function atiearnInit() {
       try {
-        const {data,error}=await atiearnSupabase.auth.getSession();
-        if(error)throw error;
-        atiearnUser=data.session?.user||null;
-        if(atiearnUser) {
-          await atiearnLoadMember();
-          document.getElementById("registerPreview")?.classList.remove("show");
-          document.body.style.overflow="";
-        }
-        const notificationButton=document.querySelector(".top-actions .icon-btn");
-      if(notificationButton)notificationButton.onclick=atiearnShowNotifications;
-      const helpButton=document.querySelector(".topbar .header-side");
-      if(helpButton)helpButton.onclick=()=>openProfilePopup("support");
-      atiearnSupabase.auth.onAuthStateChange(async (_event,session)=>{
-          atiearnUser=session?.user||null;
-          if(atiearnUser) {
-            try { await atiearnLoadMember(); } catch(error) { showToast(error.message||"Account data load হয়নি।"); }
+        atiearnSupabase.auth.onAuthStateChange((event, session) => {
+          atiearnUser = session?.user || null;
+          if (event === "SIGNED_OUT") {
+            atiearnProfile = null;
+            atiearnPoints = 0;
+            atiearnCompleted = [];
+            atiearnCheckins = [];
+            atiearnMemberLoadPromise = null;
+            return;
+          }
+          if (event === "SIGNED_IN" && atiearnUser) {
+            document.getElementById("registerPreview")?.classList.remove("show");
+            document.body.style.overflow = "";
+            Promise.resolve().then(() => atiearnLoadMemberSafe()).catch(error => {
+              showToast(error.message || "Account data load হয়নি।");
+            });
           }
         });
-      } catch(error) {
-        showToast("Database connection error: "+(error.message||"Unknown error"));
+
+        const { data, error } = await atiearnSupabase.auth.getSession();
+        if (error) throw error;
+        atiearnUser = data.session?.user || null;
+        if (atiearnUser) {
+          await atiearnLoadMemberSafe();
+          document.getElementById("registerPreview")?.classList.remove("show");
+          document.body.style.overflow = "";
+        }
+
+        const notificationButton = document.querySelector(".top-actions .icon-btn");
+        if (notificationButton) notificationButton.onclick = atiearnShowNotifications;
+        const helpButton = document.querySelector(".topbar .header-side");
+        if (helpButton) helpButton.onclick = () => openProfilePopup("support");
+      } catch (error) {
+        showToast("Database connection error: " + (error.message || "Unknown error"));
       }
     }
     atiearnInit();
