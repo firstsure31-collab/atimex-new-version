@@ -1799,7 +1799,9 @@
     // ATIEARNBD: Supabase-backed member features.
     const ATIEARNBD_SUPABASE_URL = "https://mhssbccnqmhurmweujlq.supabase.co";
     const ATIEARNBD_SUPABASE_KEY = "sb_publishable_VpEiq822mmUuN3lko7Wi1g_lM0JWu9w";
-    const atiearnSupabase = window.supabase.createClient(ATIEARNBD_SUPABASE_URL, ATIEARNBD_SUPABASE_KEY, {\n      auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }\n    });
+    const atiearnSupabase = window.supabase.createClient(ATIEARNBD_SUPABASE_URL, ATIEARNBD_SUPABASE_KEY, {
+      auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    });
     let atiearnUser = null;
     let atiearnProfile = null;
     let atiearnPoints = 0;
