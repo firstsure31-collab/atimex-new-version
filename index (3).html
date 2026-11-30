@@ -1200,7 +1200,7 @@
       basic:{name:"Basic",price:500,priceLabel:"৳৫০০",days:7}
     };
     let paymentContext = {type:"deposit",packageKey:null,method:null,step:"chooser"};
-    function openPaymentMethods(type="deposit",packageKey=null,method=null){
+    function openPaymentMethodsUI(type="deposit",packageKey=null,method=null){
       paymentContext={type,packageKey,method:null,step:"chooser"};
       // Ensure the payment overlay is never hidden behind the account-access screen.
       const authScreen=document.getElementById("registerPreview");
@@ -1300,7 +1300,7 @@
       document.body.style.overflow="";
       paymentContext={type:"deposit",packageKey:null,method:null,step:"chooser"};
     }
-    function submitDemoPaymentRequest(){
+    function submitDemoPaymentRequestUI(){
       if(!paymentContext.method){showToast("আগে একটি payment method নির্বাচন করুন।");return;}
       const sender=(document.getElementById("demoSenderNumber").value||"").replace(/\s+/g,"");
       const trx=(document.getElementById("demoTrxId").value||"").trim().toUpperCase();
@@ -2369,13 +2369,13 @@
       showToast("আপনি sign out করেছেন।");
     }
 
-    // Payment and package buttons remain safely unavailable until a verified,
-    // compliant payment provider and a reviewed payout policy are configured.
-    function openPaymentMethods() {
-      openAction("Payment service unavailable","Deposit, package purchase and cash payout are not connected. এই prototype থেকে কাউকে টাকা পাঠাবেন না। কোনো payment বা income এখানে verify হয় না।");
+    // Restore the four-method deposit modal UI.
+    // Payment submissions remain preview-only until a verified payment backend is connected.
+    function openPaymentMethods(type="deposit",packageKey=null,method=null) {
+      return openPaymentMethodsUI(type,packageKey,method);
     }
     function submitDemoPaymentRequest() {
-      showToast("Payment request service চালু নেই। কোনো টাকা পাঠাবেন না।");
+      return submitDemoPaymentRequestUI();
     }
 
     let atiearnNotifications = [];
