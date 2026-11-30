@@ -1826,6 +1826,25 @@
       if (button) button.hidden = !visible;
     }
 
+    function atiearnHandleAuthRedirectError() {
+      const query = new URLSearchParams(window.location.search);
+      const fragment = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+      const error = fragment.get("error_description") || query.get("error_description") ||
+        fragment.get("error") || query.get("error");
+      if (!error) return;
+      const code = fragment.get("error_code") || query.get("error_code") || "";
+      switchAuthMode("login");
+      if (/otp_expired|email link is invalid|expired|token.*not found/i.test(code + " " + error)) {
+        atiearnSetAuthNotice(
+          "Confirmation link মেয়াদ শেষ হয়েছে বা আগে ব্যবহার হয়েছে। Login-এর Email Address ঘরে email লিখে RESEND CONFIRMATION EMAIL চাপুন, তারপর সবচেয়ে নতুন email-এর link একবার খুলুন।",
+          "warning"
+        );
+        atiearnSetResendVisible(true);
+      } else {
+        atiearnSetAuthNotice(decodeURIComponent(String(error).replace(/\+/g, " ")), "error");
+      }
+    }
+
     async function atiearnLoadMemberSafe() {
       if (!atiearnUser) return;
       if (atiearnMemberLoadPromise) return atiearnMemberLoadPromise;
@@ -2403,6 +2422,7 @@
         const { data, error } = await atiearnSupabase.auth.getSession();
         if (error) throw error;
         atiearnUser = data.session?.user || null;
+        if (!atiearnUser) atiearnHandleAuthRedirectError();
         if (atiearnUser) {
           await atiearnLoadMemberSafe();
           document.getElementById("registerPreview")?.classList.remove("show");
