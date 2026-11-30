@@ -1799,7 +1799,7 @@
     // ATIEARNBD: Supabase-backed member features.
     const ATIEARNBD_SUPABASE_URL = "https://mhssbccnqmhurmweujlq.supabase.co";
     const ATIEARNBD_SUPABASE_KEY = "sb_publishable_VpEiq822mmUuN3lko7Wi1g_lM0JWu9w";
-    const atiearnSupabase = window.supabase.createClient(ATIEARNBD_SUPABASE_URL, ATIEARNBD_SUPABASE_KEY);
+    const atiearnSupabase = window.supabase.createClient(ATIEARNBD_SUPABASE_URL, ATIEARNBD_SUPABASE_KEY, {\n      auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }\n    });
     let atiearnUser = null;
     let atiearnProfile = null;
     let atiearnPoints = 0;
@@ -1896,6 +1896,21 @@
         });
         if (error) throw error;
 
+        // Supabase returns an obfuscated user with identities=[] when this email
+        // already belongs to an existing account. No confirmation email is sent.
+        if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          const loginEmail = document.getElementById("loginEmail");
+          if (loginEmail) loginEmail.value = email;
+          switchAuthMode("login");
+          atiearnSetAuthNotice(
+            "এই email দিয়ে account আগে থেকেই আছে। নতুন account বা confirmation link তৈরি হয়নি। আগে Google দিয়ে account খুলে থাকলে Continue with Google চাপুন। Google login-এর পর Security Center থেকে password সেট করে Email/Password login-ও চালু করতে পারবেন।",
+            "warning"
+          );
+          atiearnSetResendVisible(false);
+          showToast("এই email-এ account আগে থেকেই আছে। আগের login method ব্যবহার করুন।");
+          return;
+        }
+
         if (data.session && data.user) {
           atiearnUser = data.user;
           document.getElementById("registerPreview")?.classList.remove("show");
@@ -1919,14 +1934,20 @@
         }
       } catch (error) {
         const message = error?.message || "Registration সম্পন্ন হয়নি।";
-        if (/already registered|already exists|email_not_confirmed/i.test(message)) {
+        if (/already registered|already exists/i.test(message)) {
           const loginEmail = document.getElementById("loginEmail");
           if (loginEmail) loginEmail.value = email;
           switchAuthMode("login");
           atiearnSetAuthNotice(
-            "এই email দিয়ে account আগে থেকেই থাকতে পারে। আগে email verify করে Login করুন; mail না পেলে নিচের Resend button চাপুন।",
-            "info"
+            "এই email দিয়ে account আগে থেকেই আছে। নতুন account তৈরি হয়নি। আগে যে পদ্ধতিতে account খুলেছেন, সেই পদ্ধতিতে Login করুন—Google account হলে Continue with Google চাপুন।",
+            "warning"
           );
+          atiearnSetResendVisible(false);
+        } else if (/email_not_confirmed/i.test(message)) {
+          const loginEmail = document.getElementById("loginEmail");
+          if (loginEmail) loginEmail.value = email;
+          switchAuthMode("login");
+          atiearnSetAuthNotice("এই email-এর account verify করা বাকি। নতুন link চাইলে নিচের Resend button ব্যবহার করুন।", "warning");
           atiearnSetResendVisible(true);
         }
         showToast(message);
@@ -2247,10 +2268,43 @@
         return;
       }
       if(key==="security") {
-        openAction("Security Center","Account security Supabase Auth দিয়ে পরিচালিত হয়। Password কারও সঙ্গে share করবেন না।");
+        document.getElementById("modalTitle").textContent = "Security Center";
+        document.getElementById("modalBody").innerHTML =
+          '<div class="profile-popup-card"><strong><i class="fa-solid fa-shield-halved"></i> Account password</strong><small>Google দিয়ে account তৈরি করলেও এখানে password সেট করে পরে Email/Password দিয়ে login করতে পারবেন।</small></div>' +
+          '<form onsubmit="atiearnUpdatePassword(event)" style="margin-top:12px">' +
+          '<label for="securityNewPassword" style="display:block;font-size:9px;font-weight:900;margin:10px 0 5px;color:#68758a">NEW PASSWORD</label>' +
+          '<input id="securityNewPassword" class="popup-select" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>' +
+          '<label for="securityConfirmPassword" style="display:block;font-size:9px;font-weight:900;margin:10px 0 5px;color:#68758a">CONFIRM PASSWORD</label>' +
+          '<input id="securityConfirmPassword" class="popup-select" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter new password" required>' +
+          '<button class="gbtn full" id="securitySavePassword" type="submit" style="margin-top:12px">SAVE PASSWORD</button>' +
+          '</form>' +
+          '<div class="popup-note">Never share your password, Google verification code or recovery link.</div>';
+        document.getElementById("actionModal").classList.add("show");
+        document.body.style.overflow = "hidden";
         return;
       }
       openAction("ATIEARNBD", "এই feature এখনো configure করা হয়নি।");
+    }
+
+    async function atiearnUpdatePassword(event) {
+      event.preventDefault();
+      if (!atiearnRequireLogin()) return;
+      const password = document.getElementById("securityNewPassword")?.value || "";
+      const confirm = document.getElementById("securityConfirmPassword")?.value || "";
+      if (password.length < 8) return showToast("Password কমপক্ষে ৮ অক্ষরের হতে হবে।");
+      if (password !== confirm) return showToast("দুইটি password মিলছে না।");
+      const button = document.getElementById("securitySavePassword");
+      if (button) { button.disabled = true; button.textContent = "SAVING..."; }
+      try {
+        const { error } = await atiearnSupabase.auth.updateUser({ password });
+        if (error) throw error;
+        closeAction();
+        showToast("Password সেট হয়েছে। এখন Google অথবা Email/Password—দুইভাবেই login করতে পারবেন।");
+      } catch (error) {
+        showToast(error?.message || "Password save হয়নি। আবার চেষ্টা করুন।");
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "SAVE PASSWORD"; }
+      }
     }
 
     async function atiearnSaveProfile() {
