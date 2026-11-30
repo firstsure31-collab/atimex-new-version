@@ -1097,7 +1097,7 @@
         <div class="profile-menu-heading"><span>Support & Security</span><small>HELP & PREFERENCES</small></div>
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('support')"><span class="service-icon mint"><i class="fa-solid fa-headset"></i></span><span class="service-copy"><b>Customer Service</b><small>Member support information</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('app')"><span class="service-icon blue"><i class="fa-solid fa-mobile-screen-button"></i></span><span class="service-copy"><b>ATIEARNBD App</b><small>App-style experience</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" onclick="openProfilePopup('app')"><span class="service-icon blue"><i class="fa-solid fa-mobile-screen-button"></i></span><span class="service-copy"><b>ATIEARNBD App</b><small>Install app on this phone</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('currency')"><span class="service-icon gold"><i class="fa-solid fa-coins"></i></span><span class="service-copy"><b>Currency</b><small>BDT, USDT, INR display preference</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('language')"><span class="service-icon violet"><i class="fa-solid fa-language"></i></span><span class="service-copy"><b>Language</b><small>System language preference</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('security')"><span class="service-icon blue"><i class="fa-solid fa-shield-halved"></i></span><span class="service-copy"><b>Security Center</b><small>Protect your account</small></span><i class="fa-solid fa-chevron-right"></i></button>
@@ -2450,8 +2450,102 @@
       if(dot)dot.style.display=unread?"block":"none";
     }
 
+    let atiearnDeferredInstallPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      atiearnDeferredInstallPrompt = event;
+      atiearnUpdateAppInstallPanel();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      atiearnDeferredInstallPrompt = null;
+      atiearnUpdateAppInstallPanel();
+      showToast("ATIEARNBD app installed. এখন Home Screen থেকে app খুলতে পারবেন।");
+    });
+
+    function atiearnIsStandaloneApp() {
+      return Boolean(
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function atiearnUpdateAppInstallPanel() {
+      const status = document.getElementById("atiearnAppInstallStatus");
+      const button = document.getElementById("atiearnAppInstallButton");
+      if (!status || !button) return;
+
+      if (atiearnIsStandaloneApp()) {
+        status.textContent = "ATIEARNBD app mode-এ চলছে। নতুন website updates পেতে app reopen করুন।";
+        button.textContent = "APP ALREADY OPEN";
+        button.disabled = true;
+      } else if (atiearnDeferredInstallPrompt) {
+        status.textContent = "এই device-এ app install করা যাবে। Install চাপলে Android-এর install prompt আসবে।";
+        button.textContent = "INSTALL ATIEARNBD";
+        button.disabled = false;
+      } else {
+        status.textContent = "Install prompt এখন পাওয়া যাচ্ছে না। Chrome menu (⋮) খুলে “Install app” অথবা “Add to Home screen” নির্বাচন করুন।";
+        button.textContent = "SHOW INSTALL STEPS";
+        button.disabled = false;
+      }
+    }
+
+    async function atiearnInstallAppFromProfile() {
+      if (atiearnIsStandaloneApp()) {
+        showToast("ATIEARNBD app ইতিমধ্যে খোলা আছে।");
+        return;
+      }
+
+      const installPrompt = atiearnDeferredInstallPrompt;
+      if (!installPrompt) {
+        const status = document.getElementById("atiearnAppInstallStatus");
+        if (status) {
+          status.textContent = "Android: Chrome-এর ⋮ menu → Install app / Add to Home screen। iPhone: Safari-এর Share → Add to Home Screen। Install option না এলে atiearnbd.com-এ Chrome দিয়ে গিয়ে page reload করুন।";
+        }
+        showToast("Browser menu থেকে Install app নির্বাচন করুন।");
+        return;
+      }
+
+      atiearnDeferredInstallPrompt = null;
+      try {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          showToast("Install request accepted. App icon Home Screen-এ যোগ হবে।");
+        } else {
+          showToast("App install বাতিল করা হয়েছে।");
+        }
+      } catch (error) {
+        console.warn("ATIEARNBD install prompt failed:", error);
+        const status = document.getElementById("atiearnAppInstallStatus");
+        if (status) status.textContent = "Automatic install prompt চালু হয়নি। Chrome menu (⋮) → Install app ব্যবহার করুন।";
+      }
+      atiearnUpdateAppInstallPanel();
+    }
+
+    function atiearnOpenAppInstallPanel() {
+      document.getElementById("modalTitle").textContent = "ATIEARNBD App";
+      document.getElementById("modalBody").innerHTML =
+        '<div class="profile-popup-card" style="display:flex;align-items:center;gap:12px">' +
+          '<img src="/icons/atiearnbd-192.png" alt="ATIEARNBD app icon" style="width:58px;height:58px;object-fit:contain;border-radius:15px;flex:0 0 auto">' +
+          '<div><strong>Install ATIEARNBD</strong><small>এই website-টিকেই phone-এর app হিসেবে install করুন। আলাদা account বা database লাগবে না।</small></div>' +
+        '</div>' +
+        '<div id="atiearnAppInstallStatus" class="popup-note" role="status" aria-live="polite" style="margin:10px 0">Install option check করা হচ্ছে…</div>' +
+        '<button type="button" id="atiearnAppInstallButton" class="gbtn full" onclick="atiearnInstallAppFromProfile()">INSTALL ATIEARNBD</button>' +
+        '<div class="profile-popup-card"><strong>Live website updates</strong><small>GitHub Pages-এ নতুন code deploy হলে app পরেরবার open/reload করলে নতুন version load করবে।</small></div>' +
+        '<div class="popup-note">এটি installable web app (PWA)। Signed APK এখনো তৈরি হয়নি।</div>';
+      document.getElementById("actionModal").classList.add("show");
+      document.body.style.overflow = "hidden";
+      atiearnUpdateAppInstallPanel();
+    }
+
     function openProfilePopup(key) {
       if(!atiearnRequireLogin()) return;
+      if(key === "app") {
+        atiearnOpenAppInstallPanel();
+        return;
+      }
       if(key==="currency" || key==="language") {
         const value=localStorage.getItem("atiearnbd_profile_"+key)||(key==="currency"?"BDT":"system");
         const label=key==="currency"?"Currency":"Language";
