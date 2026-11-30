@@ -1890,13 +1890,14 @@
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", atiearnUser.id).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", atiearnUser.id),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", atiearnUser.id).order("checkin_date",{ascending:false}).limit(400),
-        atiearnSupabase.from("activity_ledger").select("points").eq("user_id", atiearnUser.id)
+        atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", atiearnUser.id).order("created_at",{ascending:false}).limit(100)
       ]);
       for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
       atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
       atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
       atiearnPoints = (ledgerResult.data || []).reduce((sum,x)=>sum+Number(x.points||0),0);
+      atiearnRenderActivityHistory(ledgerResult.data || []);
       if (atiearnProfile) {
         const name = document.querySelector(".profile-identity h3");
         const email = document.querySelector(".profile-identity p");
@@ -1924,7 +1925,7 @@
     function atiearnRenderDashboard() {
       const today = atiearnTodayKey();
       const done = atiearnCompleted.length + (atiearnCheckins.includes(today) ? 1 : 0);
-      const streak = atiearnCheckins.includes(today) ? atiearnCheckins.slice(0,1).length : 0;
+      const streak = atiearnCalculateStreak();
       const values = {
         homeTasksDone: Math.min(4,done) + "/4",
         homePoints: atiearnPoints,
@@ -2003,10 +2004,47 @@
       closeAction();
     }
 
+    function atiearnCalculateStreak() {
+      const days = [...new Set(atiearnCheckins)].sort().reverse();
+      if (!days.length) return 0;
+      const today = atiearnTodayKey();
+      const yesterdayDate = new Date(Date.now() - 86400000);
+      const yesterday = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(yesterdayDate);
+      if (days[0] !== today && days[0] !== yesterday) return 0;
+      let count = 1;
+      let previous = new Date(days[0] + "T00:00:00Z");
+      for (let i=1;i<days.length;i++) {
+        const expected = new Date(previous.getTime() - 86400000).toISOString().slice(0,10);
+        if (days[i] !== expected) break;
+        count++;
+        previous = new Date(days[i] + "T00:00:00Z");
+      }
+      return count;
+    }
+
+    function atiearnRenderActivityHistory(rows) {
+      const host=document.getElementById("transactionRows");
+      if(!host) return;
+      if(!rows.length) {
+        host.innerHTML='<div class="tx-row"><span class="tx-icon"><i class="fa-solid fa-clock"></i></span><span class="tx-copy"><b>No activity yet</b><small>Your verified activity will appear here.</small></span></div>';
+        return;
+      }
+      host.innerHTML=rows.map(row=>{
+        const date=new Date(row.created_at).toLocaleString();
+        const title=String(row.description||"Activity");
+        return '<div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-star"></i></span><span class="tx-copy"><b>'+atiearnEscapeHtml(title)+'</b><small>'+date+'</small></span><b class="tx-amount">+'+Number(row.points)+' pts</b></div>';
+      }).join("");
+    }
+
+    function atiearnEscapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+
     async function atiearnLoadNotifications() {
       if(!atiearnUser) return;
       const {data,error}=await atiearnSupabase.from("user_notifications").select("id,title,body,created_at,read_at").eq("user_id",atiearnUser.id).order("created_at",{ascending:false}).limit(20);
       if(error) return;
+      atiearnNotifications=data||[];
       const unread=(data||[]).filter(n=>!n.read_at).length;
       const dot=document.querySelector(".top-actions .dot");
       if(dot)dot.style.display=unread?"block":"none";
@@ -2110,6 +2148,33 @@
       showToast("Payment request service চালু নেই। কোনো টাকা পাঠাবেন না।");
     }
 
+    let atiearnNotifications = [];
+
+    async function atiearnShowNotifications() {
+      if(!atiearnRequireLogin()) return;
+      await atiearnLoadNotifications();
+      const unread=atiearnNotifications.filter(n=>!n.read_at);
+      const lines=atiearnNotifications.length
+        ? atiearnNotifications.map(n=>'<div class="profile-popup-card"><strong>'+atiearnEscapeHtml(n.title)+'</strong><small>'+atiearnEscapeHtml(n.body)+' · '+new Date(n.created_at).toLocaleString()+'</small></div>').join("")
+        : '<div class="popup-empty"><b>No notifications</b><small>আপনার account update এখানে দেখাবে।</small></div>';
+      document.getElementById("modalTitle").textContent="Notifications";
+      document.getElementById("modalBody").innerHTML=lines+(unread.length?'<button class="gbtn full" onclick="atiearnMarkNotificationsRead()">Mark all as read</button>':"");
+      document.getElementById("actionModal").classList.add("show");
+      document.body.style.overflow="hidden";
+    }
+
+    async function atiearnMarkNotificationsRead() {
+      const unread=atiearnNotifications.filter(n=>!n.read_at).map(n=>n.id);
+      if(!unread.length)return;
+      const now=new Date().toISOString();
+      const {error}=await atiearnSupabase.from("user_notifications").update({read_at:now}).in("id",unread).eq("user_id",atiearnUser.id);
+      if(error){showToast(error.message);return;}
+      atiearnNotifications=atiearnNotifications.map(n=>unread.includes(n.id)?{...n,read_at:now}:n);
+      const dot=document.querySelector(".top-actions .dot");
+      if(dot)dot.style.display="none";
+      atiearnShowNotifications();
+    }
+
     async function atiearnInit() {
       try {
         const {data,error}=await atiearnSupabase.auth.getSession();
@@ -2120,7 +2185,11 @@
           document.getElementById("registerPreview")?.classList.remove("show");
           document.body.style.overflow="";
         }
-        atiearnSupabase.auth.onAuthStateChange(async (_event,session)=>{
+        const notificationButton=document.querySelector(".top-actions .icon-btn");
+      if(notificationButton)notificationButton.onclick=atiearnShowNotifications;
+      const helpButton=document.querySelector(".topbar .header-side");
+      if(helpButton)helpButton.onclick=()=>openProfilePopup("support");
+      atiearnSupabase.auth.onAuthStateChange(async (_event,session)=>{
           atiearnUser=session?.user||null;
           if(atiearnUser) {
             try { await atiearnLoadMember(); } catch(error) { showToast(error.message||"Account data load হয়নি।"); }
