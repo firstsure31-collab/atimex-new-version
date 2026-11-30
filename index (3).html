@@ -228,6 +228,11 @@
     .profile-cover::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#0b1a40,#113e9b,#56b8db); }
     .profile-main-row { display:flex; align-items:center; gap:12px; position:relative; }
     .profile-avatar { width:66px; height:66px; flex:0 0 auto; margin:0; border:3px solid #fff; border-radius:50%; background:linear-gradient(145deg,#151b2b,#0f2f76); color:#d7e9ff; box-shadow:0 5px 16px rgba(13, 29, 61,.18),0 0 0 2px #20293c; font-size:23px; }
+     .profile-avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+     .profile-avatar img[hidden] { display:none; }
+     .profile-avatar.has-image > i:first-of-type { display:none; }
+     .profile-avatar-camera { position:absolute; right:-1px; bottom:-1px; width:23px; height:23px; display:grid; place-items:center; border:2px solid #fff; border-radius:50%; background:#174cc7; color:#fff; font-size:9px; box-shadow:0 2px 7px rgba(0,0,0,.2); }
+     .profile-avatar:disabled { opacity:.65; cursor:wait; }
     .profile-identity { min-width:0; flex:1; }
     .profile-identity h3 { margin:0; font:900 14px 'Plus Jakarta Sans',sans-serif; color:#161e2e; }
     .profile-identity p { margin:4px 0 7px; color:#7f8691; font-size:9px; overflow-wrap:anywhere; }
@@ -1043,7 +1048,7 @@
         <div class="profile-headline"><div><div class="eyebrow">PERSONAL ACCOUNT</div><h1 class="page-title">My Profile</h1></div><button class="icon-btn" aria-label="Edit profile" onclick="openProfilePopup('personal')"><i class="fa-solid fa-pen"></i></button></div>
         <div class="card profile-cover profile-hero-premium">
           <div class="profile-main-row">
-            <div class="profile-avatar"><i class="fa-solid fa-user"></i></div>
+<button type="button" class="profile-avatar" id="profileAvatarButton" onclick="atiearnPickAvatar()" title="Tap to change profile photo" aria-label="Change profile photo"><img id="profileAvatarImage" alt="Profile picture" hidden><i class="fa-solid fa-user"></i><span class="profile-avatar-camera" aria-hidden="true"><i class="fa-solid fa-camera"></i></span></button>
             <div class="profile-identity"><h3>MEMBER PROFILE</h3><p><i class="fa-regular fa-envelope"></i> Email not connected yet</p><span class="verified"><i class="fa-solid fa-circle-check"></i> ACCOUNT NOT CONNECTED</span></div>
             <button class="profile-edit" aria-label="Edit profile" onclick="openProfilePopup('personal')"><i class="fa-solid fa-pen"></i></button>
           </div>
@@ -1053,6 +1058,7 @@
             <div class="profile-level-item"><span class="level-icon purple"><i class="fa-solid fa-star"></i></span><div><small>ACTIVITY POINTS</small><b id="profilePoints">0</b></div></div>
           </div>
         </div>
+         <input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" hidden onchange="atiearnUploadAvatar(event)">
         <div class="profile-mini-stats">
           <div><small>TASKS DONE</small><b id="profileTasksDone">0</b></div>
           <div><small>CHECK-IN STREAK</small><b id="profileStreak">0 days</b></div>
@@ -2165,10 +2171,112 @@
       }
     }
 
+
+    const ATIEARNBD_AVATAR_BUCKET = "profile-photos";
+    const ATIEARNBD_AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+    function atiearnRenderProfileAvatar(path) {
+      const button = document.getElementById("profileAvatarButton");
+      const image = document.getElementById("profileAvatarImage");
+      if (!button || !image) return;
+      if (!path) {
+        image.removeAttribute("src");
+        image.hidden = true;
+        button.classList.remove("has-image");
+        return;
+      }
+      const { data } = atiearnSupabase.storage.from(ATIEARNBD_AVATAR_BUCKET).getPublicUrl(path);
+      image.onerror = () => {
+        image.hidden = true;
+        button.classList.remove("has-image");
+      };
+      image.onload = () => {
+        image.hidden = false;
+        button.classList.add("has-image");
+      };
+      image.src = data.publicUrl;
+    }
+
+    function atiearnPickAvatar() {
+      if (!atiearnRequireLogin()) return;
+      const input = document.getElementById("profileAvatarInput");
+      if (!input) return;
+      input.value = "";
+      input.click();
+    }
+
+    async function atiearnUploadAvatar(event) {
+      const input = event?.target;
+      const file = input?.files?.[0];
+      if (!file) return;
+      if (!atiearnRequireLogin()) { input.value = ""; return; }
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowedTypes.includes(file.type)) {
+        input.value = "";
+        showToast("শুধু JPG, PNG অথবা WEBP ছবি upload করা যাবে।");
+        return;
+      }
+      if (file.size > ATIEARNBD_AVATAR_MAX_BYTES) {
+        input.value = "";
+        showToast("ছবির size সর্বোচ্চ 2 MB হতে পারবে।");
+        return;
+      }
+
+      const button = document.getElementById("profileAvatarButton");
+      const oldTitle = button?.title || "";
+      if (button) { button.disabled = true; button.title = "Uploading profile photo…"; }
+      let uploadedPath = null;
+      let profileSaved = false;
+      const previousPath = atiearnProfile?.avatar_path || null;
+      try {
+        const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+        const uniqueName = Date.now() + "-" + Math.random().toString(36).slice(2, 10) + "." + extension;
+        uploadedPath = atiearnUser.id + "/" + uniqueName;
+
+        const { error: uploadError } = await atiearnSupabase.storage
+          .from(ATIEARNBD_AVATAR_BUCKET)
+          .upload(uploadedPath, file, {
+            cacheControl: "3600",
+            contentType: file.type,
+            upsert: false
+          });
+        if (uploadError) throw uploadError;
+
+        const { data, error: profileError } = await atiearnSupabase
+          .from("profiles")
+          .update({ avatar_path: uploadedPath })
+          .eq("id", atiearnUser.id)
+          .select("id,full_name,mobile_number,avatar_path")
+          .single();
+        if (profileError) throw profileError;
+
+        profileSaved = true;
+        atiearnProfile = data;
+        atiearnRenderProfileAvatar(uploadedPath);
+
+        if (previousPath && previousPath !== uploadedPath) {
+          const { error: removeError } = await atiearnSupabase.storage
+            .from(ATIEARNBD_AVATAR_BUCKET)
+            .remove([previousPath]);
+          if (removeError) console.warn("Old profile photo cleanup failed:", removeError.message);
+        }
+        showToast("Profile photo account-এ save হয়েছে।");
+      } catch (error) {
+        if (uploadedPath && !profileSaved) {
+          await atiearnSupabase.storage.from(ATIEARNBD_AVATAR_BUCKET).remove([uploadedPath]).catch(() => {});
+        }
+        console.error("ATIEARNBD profile photo upload failed:", error);
+        showToast(error?.message || "Profile photo upload হয়নি। আবার চেষ্টা করুন।");
+      } finally {
+        if (button) { button.disabled = false; button.title = oldTitle || "Tap to change profile photo"; }
+        if (input) input.value = "";
+      }
+    }
+
     async function atiearnLoadMember() {
       if (!atiearnUser) return;
       const [profileResult, prefResult, taskResult, checkinResult, ledgerResult] = await Promise.all([
-        atiearnSupabase.from("profiles").select("id,full_name,mobile_number").eq("id", atiearnUser.id).maybeSingle(),
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path").eq("id", atiearnUser.id).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", atiearnUser.id).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", atiearnUser.id),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", atiearnUser.id).order("checkin_date",{ascending:false}).limit(400),
@@ -2176,6 +2284,7 @@
       ]);
       for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
+       atiearnRenderProfileAvatar(atiearnProfile?.avatar_path || null);
       atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
       atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
       atiearnPoints = (ledgerResult.data || []).reduce((sum,x)=>sum+Number(x.points||0),0);
@@ -2357,7 +2466,7 @@
       }
       if(key==="personal") {
         document.getElementById("modalTitle").textContent="Personal Details";
-        document.getElementById("modalBody").innerHTML='<label>Full name</label><input id="editMemberName" class="popup-select" maxlength="80"><label>Mobile number</label><input id="editMemberMobile" class="popup-select" maxlength="11" inputmode="numeric"><button class="gbtn full" onclick="atiearnSaveProfile()">Save Profile</button>';
+        document.getElementById("modalBody").innerHTML='<div class="profile-popup-card"><strong><i class="fa-solid fa-camera"></i> Profile photo</strong><small>Profile ছবিতে camera icon চাপুন। ছবি account-এ save হবে এবং অন্য device থেকেও দেখা যাবে।</small><button type="button" class="gbtn full" style="margin-top:10px" onclick="atiearnPickAvatar()">Change Profile Photo</button></div><label>Full name</label><input id="editMemberName" class="popup-select" maxlength="80"><label>Mobile number</label><input id="editMemberMobile" class="popup-select" maxlength="11" inputmode="numeric"><button class="gbtn full" onclick="atiearnSaveProfile()">Save Profile</button>';
         document.getElementById("editMemberName").value=atiearnProfile?.full_name||"";
         document.getElementById("editMemberMobile").value=atiearnProfile?.mobile_number||"";
         document.getElementById("actionModal").classList.add("show");
@@ -2447,7 +2556,7 @@
     async function atiearnLogout() {
       const {error}=await atiearnSupabase.auth.signOut();
       if(error){showToast(error.message);return;}
-      atiearnUser=null;atiearnProfile=null;atiearnPoints=0;atiearnCompleted=[];atiearnCheckins=[];
+      atiearnUser=null;atiearnProfile=null;atiearnRenderProfileAvatar(null);atiearnPoints=0;
       closeAction();
       openRegisterPreview();
       switchAuthMode("login");
@@ -2496,6 +2605,8 @@
           atiearnUser = session?.user || null;
           atiearnUpdateAdminPanelVisibility();
           if (event === "SIGNED_OUT") {
+            atiearnProfile = null;
+            atiearnRenderProfileAvatar(null);
             atiearnProfile = null;
             atiearnPoints = 0;
             atiearnCompleted = [];
