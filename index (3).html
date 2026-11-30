@@ -1886,6 +1886,11 @@
       auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
     let atiearnUser = null;
+    let atiearnAuthReady = false;
+    let atiearnManualLogoutInProgress = false;
+    let atiearnResumeCheckPromise = null;
+    let atiearnLastResumeCheckAt = 0;
+    let atiearnLastMemberLoadAt = 0;
     const ATIEARNBD_ADMIN_UID = "ae855edd-056e-4fcd-bdbe-52e82d290816";
     function atiearnUpdateAdminPanelVisibility() {
       const entry = document.getElementById("adminPanelEntry");
@@ -1945,14 +1950,87 @@
       }
     }
 
+    function atiearnIsJwtExpiredError(error) {
+      const message = String(error?.message || error || "").toLowerCase();
+      const code = String(error?.code || error?.status || "").toLowerCase();
+      return /jwt expired|expired jwt|token expired|invalid jwt|pgrst301/.test(message) || code === "401";
+    }
+
+    function atiearnIsExpiredSessionError(error) {
+      const message = String(error?.message || error || "").toLowerCase();
+      const code = String(error?.code || error?.error_code || "").toLowerCase();
+      return /invalid refresh token|refresh token.*(not found|expired|already used)|refresh_token_not_found|invalid grant|session.*(expired|not found|missing)|auth session missing|jwt expired/.test(message) ||
+        /refresh_token_not_found|session_not_found|invalid_grant/.test(code);
+    }
+
+    function atiearnShowLoginForExpiredSession(message) {
+      // Clear only in-memory UI state. Supabase profile and activity rows are untouched.
+      atiearnUser = null;
+      atiearnProfile = null;
+      atiearnPoints = 0;
+      atiearnCompleted = [];
+      atiearnCheckins = [];
+      atiearnRenderProfileAvatar(null);
+      atiearnUpdateAdminPanelVisibility();
+
+      const screen = document.getElementById("registerPreview");
+      if (screen) {
+        screen.classList.add("show");
+        document.body.style.overflow = "hidden";
+        screen.scrollTop = 0;
+        switchAuthMode("login");
+        atiearnSetAuthNotice(
+          message || "আপনার login session শেষ হয়েছে। আবার Login করুন—আপনার profile ও activity data database-এ محفوظ আছে।",
+          "warning"
+        );
+        atiearnSetResendVisible(false);
+      }
+    }
+
     async function atiearnLoadMemberSafe() {
       if (!atiearnUser) return;
       if (atiearnMemberLoadPromise) return atiearnMemberLoadPromise;
       const userId = atiearnUser.id;
-      atiearnMemberLoadPromise = (async () => {
+
+      const loadForCurrentUser = async () => {
         if (atiearnUser?.id !== userId) return;
         await atiearnLoadMember();
+        if (atiearnUser?.id === userId) atiearnLastMemberLoadAt = Date.now();
+      };
+
+      atiearnMemberLoadPromise = (async () => {
+        try {
+          await loadForCurrentUser();
+        } catch (error) {
+          if (!atiearnIsJwtExpiredError(error)) throw error;
+
+          // One safe refresh-and-retry for a request that used an expired access JWT.
+          const { data, error: refreshError } = await atiearnSupabase.auth.refreshSession();
+          if (refreshError) {
+            if (atiearnIsExpiredSessionError(refreshError)) {
+              atiearnShowLoginForExpiredSession(
+                "আপনার login session মেয়াদ শেষ হয়েছে। আবার Login করুন—আপনার profile ও activity data মুছে যায়নি।"
+              );
+              return;
+            }
+            throw refreshError;
+          }
+
+          const refreshedSession = data?.session;
+          if (!refreshedSession) {
+            atiearnShowLoginForExpiredSession(
+              "আপনার login session আর active নেই। আবার Login করুন—আপনার database data নিরাপদ আছে।"
+            );
+            return;
+          }
+          if (refreshedSession.user?.id !== userId) return;
+
+          atiearnUser = refreshedSession.user;
+          atiearnUpdateAdminPanelVisibility();
+          await loadForCurrentUser();
+        }
       })();
+
       try {
         return await atiearnMemberLoadPromise;
       } finally {
@@ -2284,13 +2362,15 @@
 
     async function atiearnLoadMember() {
       if (!atiearnUser) return;
+      const userId = atiearnUser.id;
       const [profileResult, prefResult, taskResult, checkinResult, ledgerResult] = await Promise.all([
-        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path").eq("id", atiearnUser.id).maybeSingle(),
-        atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", atiearnUser.id).maybeSingle(),
-        atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", atiearnUser.id),
-        atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", atiearnUser.id).order("checkin_date",{ascending:false}).limit(400),
-        atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", atiearnUser.id).order("created_at",{ascending:false}).limit(100)
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path").eq("id", userId).maybeSingle(),
+        atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
+        atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
+        atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
+        atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", userId).order("created_at",{ascending:false}).limit(100)
       ]);
+      if (atiearnUser?.id !== userId) return;
       for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
        atiearnRenderProfileAvatar(atiearnProfile?.avatar_path || null);
@@ -2315,7 +2395,8 @@
       localStorage.setItem("atiearnbd_profile_currency", currency);
       localStorage.setItem("atiearnbd_profile_language", language);
       atiearnRenderDashboard();
-      await atiearnLoadNotifications();
+      // Notifications are secondary; do not keep the main dashboard waiting for them.
+      atiearnLoadNotifications().catch(error => console.warn("ATIEARNBD notifications load failed:", error));
     }
 
     function atiearnTodayKey() {
@@ -2657,13 +2738,21 @@
     }
 
     async function atiearnLogout() {
-      const {error}=await atiearnSupabase.auth.signOut();
-      if(error){showToast(error.message);return;}
-      atiearnUser=null;atiearnProfile=null;atiearnRenderProfileAvatar(null);atiearnPoints=0;
-      closeAction();
-      openRegisterPreview();
-      switchAuthMode("login");
-      showToast("আপনি sign out করেছেন।");
+      atiearnManualLogoutInProgress = true;
+      try {
+        const {error}=await atiearnSupabase.auth.signOut();
+        if(error) throw error;
+        atiearnUser=null;atiearnProfile=null;atiearnRenderProfileAvatar(null);atiearnPoints=0;
+        atiearnCompleted=[];atiearnCheckins=[];atiearnLastMemberLoadAt=0;
+        closeAction();
+        openRegisterPreview();
+        switchAuthMode("login");
+        showToast("আপনি sign out করেছেন।");
+      } catch(error) {
+        showToast(error?.message || "Sign out সম্পন্ন হয়নি।");
+      } finally {
+        atiearnManualLogoutInProgress = false;
+      }
     }
 
     // Restore the four-method deposit modal UI.
@@ -2702,21 +2791,83 @@
       atiearnShowNotifications();
     }
 
+    async function atiearnResumeAuthAndData() {
+      if (!atiearnAuthReady || document.visibilityState === "hidden") return;
+      if (atiearnResumeCheckPromise) return atiearnResumeCheckPromise;
+      const now = Date.now();
+      if (now - atiearnLastResumeCheckAt < 5000) return;
+      atiearnLastResumeCheckAt = now;
+
+      atiearnResumeCheckPromise = (async () => {
+        const previousUserId = atiearnUser?.id || null;
+        const { data, error } = await atiearnSupabase.auth.getSession();
+
+        if (error) {
+          if (atiearnIsExpiredSessionError(error) || atiearnIsJwtExpiredError(error)) {
+            atiearnShowLoginForExpiredSession(
+              "দীর্ঘ সময় inactive থাকার কারণে login session শেষ হয়েছে। আবার Login করুন—আপনার profile ও activity data অক্ষত আছে।"
+            );
+            return;
+          }
+          console.warn("ATIEARNBD session resume check failed:", error);
+          showToast("Connection ফিরে এসেছে, কিন্তু session যাচাই হয়নি। Internet দেখে আবার চেষ্টা করুন।");
+          return;
+        }
+
+        const session = data?.session;
+        if (!session) {
+          if (previousUserId || atiearnUser) {
+            atiearnShowLoginForExpiredSession(
+              "আপনার login session আর active নেই। আবার Login করুন—database-এর profile ও activity data মুছে যায়নি।"
+            );
+          }
+          return;
+        }
+
+        atiearnUser = session.user;
+        atiearnUpdateAdminPanelVisibility();
+        const shouldReloadMember = previousUserId !== session.user.id ||
+          !atiearnLastMemberLoadAt || Date.now() - atiearnLastMemberLoadAt > 180000;
+        if (shouldReloadMember) await atiearnLoadMemberSafe();
+      })().catch(error => {
+        console.warn("ATIEARNBD resume recovery failed:", error);
+        showToast(error?.message || "App reconnect হয়নি। আবার চেষ্টা করুন।");
+      }).finally(() => {
+        atiearnResumeCheckPromise = null;
+      });
+
+      return atiearnResumeCheckPromise;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") atiearnResumeAuthAndData();
+    });
+    window.addEventListener("pageshow", () => atiearnResumeAuthAndData());
+    window.addEventListener("online", () => atiearnResumeAuthAndData());
+
     async function atiearnInit() {
       try {
         atiearnSupabase.auth.onAuthStateChange((event, session) => {
+          const previouslySignedIn = Boolean(atiearnUser);
           atiearnUser = session?.user || null;
           atiearnUpdateAdminPanelVisibility();
+
           if (event === "SIGNED_OUT") {
             atiearnProfile = null;
             atiearnRenderProfileAvatar(null);
-            atiearnProfile = null;
             atiearnPoints = 0;
             atiearnCompleted = [];
             atiearnCheckins = [];
             atiearnMemberLoadPromise = null;
+            atiearnLastMemberLoadAt = 0;
+            if (previouslySignedIn && !atiearnManualLogoutInProgress) {
+              window.setTimeout(() => atiearnShowLoginForExpiredSession(
+                "এই device বা অন্য কোনো session থেকে account sign out হয়েছে। আবার Login করুন—আপনার data database-এ আছে।"
+              ), 0);
+            }
             return;
           }
+
           if (event === "SIGNED_IN" && atiearnUser) {
             document.getElementById("registerPreview")?.classList.remove("show");
             document.body.style.overflow = "";
@@ -2727,14 +2878,25 @@
         });
 
         const { data, error } = await atiearnSupabase.auth.getSession();
-        if (error) throw error;
-        atiearnUser = data.session?.user || null;
-        atiearnUpdateAdminPanelVisibility();
-        if (!atiearnUser) atiearnHandleAuthRedirectError();
-        if (atiearnUser) {
-          await atiearnLoadMemberSafe();
-          document.getElementById("registerPreview")?.classList.remove("show");
-          document.body.style.overflow = "";
+        if (error) {
+          if (atiearnIsExpiredSessionError(error) || atiearnIsJwtExpiredError(error)) {
+            atiearnShowLoginForExpiredSession(
+              "আপনার login session মেয়াদ শেষ হয়েছে। আবার Login করুন—আপনার profile ও activity data নিরাপদ আছে।"
+            );
+          } else {
+            throw error;
+          }
+        } else {
+          atiearnUser = data.session?.user || null;
+          atiearnUpdateAdminPanelVisibility();
+          if (!atiearnUser) {
+            atiearnHandleAuthRedirectError();
+          } else {
+            // Show the app immediately; load member records without blocking the whole screen.
+            document.getElementById("registerPreview")?.classList.remove("show");
+            document.body.style.overflow = "";
+            await atiearnLoadMemberSafe();
+          }
         }
 
         const notificationButton = document.querySelector(".top-actions .icon-btn");
@@ -2742,7 +2904,16 @@
         const helpButton = document.querySelector(".topbar .header-side");
         if (helpButton) helpButton.onclick = () => openProfilePopup("support");
       } catch (error) {
-        showToast("Database connection error: " + (error.message || "Unknown error"));
+        if (atiearnIsExpiredSessionError(error) || atiearnIsJwtExpiredError(error)) {
+          atiearnShowLoginForExpiredSession(
+            "আপনার login session মেয়াদ শেষ হয়েছে। আবার Login করুন—database data মুছে যায়নি।"
+          );
+        } else {
+          console.error("ATIEARNBD startup/reconnect error:", error);
+          showToast("Connection issue: " + (error.message || "Internet বা Supabase response check করুন।"));
+        }
+      } finally {
+        atiearnAuthReady = true;
       }
     }
     atiearnInit();
