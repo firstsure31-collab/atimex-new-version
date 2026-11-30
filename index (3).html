@@ -2009,7 +2009,7 @@
 
     async function googlePreview() {
       const buttons = [...document.querySelectorAll(".auth-google")];
-      buttons.forEach(button => { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = "CONNECTING TO GOOGLE..."; });
+      buttons.forEach(button => { button.disabled = true; button.dataset.originalHtml = button.innerHTML; button.textContent = "CONNECTING TO GOOGLE..."; });
       atiearnSetAuthNotice("", "info");
       try {
         const { error } = await atiearnSupabase.auth.signInWithOAuth({
@@ -2026,7 +2026,7 @@
         atiearnSetAuthNotice(friendly, "error");
         showToast(friendly);
       } finally {
-        buttons.forEach(button => { button.disabled = false; button.textContent = "Continue with Google"; });
+        buttons.forEach(button => { button.disabled = false; if (button.dataset.originalHtml) button.innerHTML = button.dataset.originalHtml; delete button.dataset.originalHtml; });
       }
     }
 
