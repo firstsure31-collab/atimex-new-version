@@ -1155,6 +1155,7 @@
   </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     'use strict';
     function switchTab(tabId) {
@@ -1783,6 +1784,354 @@
       const wallet=document.getElementById('tabWallet');
       if(wallet && !wallet.classList.contains('active')) switchTab('tabWallet');
     }
+
+    // ATIEARNBD: Supabase-backed member features.
+    const ATIEARNBD_SUPABASE_URL = "https://mhssbccnqmhurmweujlq.supabase.co";
+    const ATIEARNBD_SUPABASE_KEY = "sb_publishable_VpEiq822mmUuN3lko7Wi1g_lM0JWu9w";
+    const atiearnSupabase = window.supabase.createClient(ATIEARNBD_SUPABASE_URL, ATIEARNBD_SUPABASE_KEY);
+    let atiearnUser = null;
+    let atiearnProfile = null;
+    let atiearnPoints = 0;
+    let atiearnCompleted = [];
+    let atiearnCheckins = [];
+
+    function atiearnRequireLogin() {
+      if (atiearnUser) return true;
+      openRegisterPreview();
+      showToast("এই কাজটি করতে আগে Login করুন।");
+      return false;
+    }
+
+    function openRegisterPreview() {
+      if (atiearnUser) return;
+      const screen = document.getElementById("registerPreview");
+      if (!screen) return;
+      screen.classList.add("show");
+      document.body.style.overflow = "hidden";
+      screen.scrollTop = 0;
+      switchAuthMode("register");
+    }
+
+    function closeRegisterPreview() {
+      if (!atiearnUser) {
+        showToast("আগে account তৈরি করুন অথবা Login করুন।");
+        return;
+      }
+      document.getElementById("registerPreview")?.classList.remove("show");
+      document.body.style.overflow = "";
+    }
+
+    async function submitRegisterPreview(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fullName = (form.querySelector("#regName")?.value || "").trim();
+      const email = (form.querySelector("#regEmail")?.value || "").trim().toLowerCase();
+      const password = form.querySelector("#regPassword")?.value || "";
+      const confirm = form.querySelector("#regConfirm")?.value || "";
+      const mobile = (form.querySelector("#regMobile")?.value || "").trim();
+      if (password !== confirm) return showToast("Password এবং Confirm Password মিলছে না।");
+      if (!/^01[3-9][0-9]{8}$/.test(mobile)) return showToast("সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।");
+      if (password.length < 8) return showToast("Password কমপক্ষে ৮ অক্ষরের হতে হবে।");
+      const submit = form.querySelector('button[type="submit"]');
+      if (submit) { submit.disabled = true; submit.textContent = "CREATING ACCOUNT..."; }
+      try {
+        const { data, error } = await atiearnSupabase.auth.signUp({
+          email, password,
+          options: { data: { full_name: fullName, mobile_number: mobile } }
+        });
+        if (error) throw error;
+        if (data.session) {
+          atiearnUser = data.user;
+          await atiearnLoadMember();
+          document.getElementById("registerPreview")?.classList.remove("show");
+          document.body.style.overflow = "";
+          showToast("Account তৈরি হয়েছে। Welcome to ATIEARNBD!");
+        } else {
+          switchAuthMode("login");
+          showToast("Registration হয়েছে। Email verification সম্পন্ন করে Login করুন।");
+        }
+      } catch (error) {
+        showToast(error.message || "Registration সম্পন্ন হয়নি।");
+      } finally {
+        if (submit) { submit.disabled = false; submit.innerHTML = '<i class="fa-solid fa-user-plus"></i> CREATE ACCOUNT'; }
+      }
+    }
+
+    async function submitLoginPreview(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const email = (form.querySelector("#loginEmail")?.value || "").trim().toLowerCase();
+      const password = form.querySelector("#loginPassword")?.value || "";
+      const submit = form.querySelector('button[type="submit"]');
+      if (submit) { submit.disabled = true; submit.textContent = "LOGGING IN..."; }
+      try {
+        const { data, error } = await atiearnSupabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        atiearnUser = data.user;
+        await atiearnLoadMember();
+        document.getElementById("registerPreview")?.classList.remove("show");
+        document.body.style.overflow = "";
+        showToast("Login successful.");
+      } catch (error) {
+        showToast(error.message || "Login failed.");
+      } finally {
+        if (submit) { submit.disabled = false; submit.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> LOGIN'; }
+      }
+    }
+
+    function googlePreview() {
+      showToast("Google sign-in এখনো configure করা হয়নি। Email ও Password ব্যবহার করুন।");
+    }
+
+    async function atiearnLoadMember() {
+      if (!atiearnUser) return;
+      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult] = await Promise.all([
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number").eq("id", atiearnUser.id).maybeSingle(),
+        atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", atiearnUser.id).maybeSingle(),
+        atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", atiearnUser.id),
+        atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", atiearnUser.id).order("checkin_date",{ascending:false}).limit(400),
+        atiearnSupabase.from("activity_ledger").select("points").eq("user_id", atiearnUser.id)
+      ]);
+      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult]) if (item.error) throw item.error;
+      atiearnProfile = profileResult.data;
+      atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
+      atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
+      atiearnPoints = (ledgerResult.data || []).reduce((sum,x)=>sum+Number(x.points||0),0);
+      if (atiearnProfile) {
+        const name = document.querySelector(".profile-identity h3");
+        const email = document.querySelector(".profile-identity p");
+        const status = document.querySelector(".profile-identity .verified");
+        if (name) name.textContent = atiearnProfile.full_name;
+        if (email) email.innerHTML = '<i class="fa-regular fa-envelope"></i> ' + (atiearnUser.email || "");
+        if (status) status.innerHTML = '<i class="fa-solid fa-circle-check"></i> ACCOUNT CONNECTED';
+        const welcome = document.querySelector(".welcome-copy h1");
+        if (welcome) welcome.innerHTML = 'Welcome, <span style="color:#133f96"></span>';
+        const welcomeName = welcome?.querySelector("span");
+        if (welcomeName) welcomeName.textContent = atiearnProfile.full_name;
+      }
+      const currency = prefResult.data?.currency || "BDT";
+      const language = prefResult.data?.language || "system";
+      localStorage.setItem("atiearnbd_profile_currency", currency);
+      localStorage.setItem("atiearnbd_profile_language", language);
+      atiearnRenderDashboard();
+      await atiearnLoadNotifications();
+    }
+
+    function atiearnTodayKey() {
+      return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    }
+
+    function atiearnRenderDashboard() {
+      const today = atiearnTodayKey();
+      const done = atiearnCompleted.length + (atiearnCheckins.includes(today) ? 1 : 0);
+      const streak = atiearnCheckins.includes(today) ? atiearnCheckins.slice(0,1).length : 0;
+      const values = {
+        homeTasksDone: Math.min(4,done) + "/4",
+        homePoints: atiearnPoints,
+        homeStreak: streak + " days",
+        taskDoneCount: Math.min(4,done),
+        taskProgressText: Math.round(Math.min(4,done)/4*100) + "%",
+        homeProgressLabel: Math.min(4,done) + " of 4 completed",
+        profilePoints: atiearnPoints,
+        profileRewardPoints: atiearnPoints + " pts",
+        profileTasksDone: Math.min(4,done),
+        profileStreak: streak + " days"
+      };
+      Object.entries(values).forEach(([id,value]) => {
+        const el=document.getElementById(id); if(el) el.textContent=String(value);
+      });
+      const fill=document.getElementById("homeProgressFill");
+      if(fill) fill.style.width=Math.round(Math.min(4,done)/4*100)+"%";
+      const circle=document.getElementById("taskProgressCircle");
+      if(circle) circle.style.background="conic-gradient(#1849a7 0 "+Math.round(Math.min(4,done)/4*100)+"%,#dfe7f2 "+Math.round(Math.min(4,done)/4*100)+"% 100%)";
+      ["profile","guide","security"].forEach(id=>{
+        const btn=document.getElementById("taskBtn"+id.charAt(0).toUpperCase()+id.slice(1));
+        const card=document.querySelector('[data-task-id="'+id+'"]');
+        const completed=atiearnCompleted.includes(id);
+        if(btn){btn.disabled=completed;btn.textContent=completed?"COMPLETED":"MARK DONE";}
+        if(card)card.classList.toggle("done",completed);
+      });
+      const daily=document.getElementById("taskBtnDaily");
+      if(daily){daily.disabled=atiearnCheckins.includes(today);daily.textContent=daily.disabled?"CHECKED IN":"CHECK IN";}
+      const balance=document.querySelector(".dash-balance");
+      if(balance)balance.textContent=atiearnPoints.toLocaleString("en-BD")+" pts";
+      const walletBalance=document.querySelector(".balance-amount");
+      if(walletBalance)walletBalance.textContent=atiearnPoints.toLocaleString("en-BD")+" pts";
+      const walletTag=document.querySelector(".live-tag");
+      if(walletTag)walletTag.textContent="ACTIVITY POINTS";
+      const walletFoot=document.querySelector(".balance-foot");
+      if(walletFoot)walletFoot.textContent="Activity points only — not cash or withdrawable balance";
+    }
+
+    async function completeDemoTask(id) {
+      if(!atiearnRequireLogin()) return;
+      if(id==="daily") return recordDemoCheckin();
+      try {
+        const {data,error}=await atiearnSupabase.rpc("complete_activity_task",{p_task_code:id});
+        if(error)throw error;
+        atiearnCompleted.push(id);
+        atiearnPoints+=Number(data.points||0);
+        atiearnRenderDashboard();
+        showToast("Task complete · +"+data.points+" activity points.");
+      } catch(error) { showToast(error.message||"Task save হয়নি।"); }
+    }
+
+    async function recordDemoCheckin() {
+      if(!atiearnRequireLogin()) return;
+      try {
+        const {data,error}=await atiearnSupabase.rpc("record_daily_checkin");
+        if(error)throw error;
+        atiearnCheckins.unshift(data.checkin_date);
+        atiearnPoints+=Number(data.points||0);
+        atiearnRenderDashboard();
+        showToast("আজকের check-in saved · +5 activity points.");
+      } catch(error) { showToast(error.message||"আজকের check-in করা হয়েছে অথবা save হয়নি।"); }
+    }
+
+    async function saveProfilePreference(key, selectId) {
+      if(!atiearnRequireLogin()) return;
+      const select=document.getElementById(selectId);
+      if(!select) return;
+      const patch={user_id:atiearnUser.id};
+      if(key==="currency") patch.currency=select.value;
+      else if(key==="language") patch.language=select.value;
+      else return;
+      const {error}=await atiearnSupabase.from("profile_preferences").upsert(patch,{onConflict:"user_id"});
+      if(error){showToast(error.message);return;}
+      localStorage.setItem("atiearnbd_profile_"+key,select.value);
+      showToast("Preference account-এ save হয়েছে।");
+      closeAction();
+    }
+
+    async function atiearnLoadNotifications() {
+      if(!atiearnUser) return;
+      const {data,error}=await atiearnSupabase.from("user_notifications").select("id,title,body,created_at,read_at").eq("user_id",atiearnUser.id).order("created_at",{ascending:false}).limit(20);
+      if(error) return;
+      const unread=(data||[]).filter(n=>!n.read_at).length;
+      const dot=document.querySelector(".top-actions .dot");
+      if(dot)dot.style.display=unread?"block":"none";
+    }
+
+    function openProfilePopup(key) {
+      if(!atiearnRequireLogin()) return;
+      if(key==="currency" || key==="language") {
+        const value=localStorage.getItem("atiearnbd_profile_"+key)||(key==="currency"?"BDT":"system");
+        const label=key==="currency"?"Currency":"Language";
+        const options=key==="currency"?'<option value="BDT">BDT</option><option value="USDT">USDT</option><option value="INR">INR</option>':'<option value="system">System</option><option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>';
+        const selectId=key==="currency"?"profileCurrency":"profileLanguage";
+        document.getElementById("modalTitle").textContent=label;
+        document.getElementById("modalBody").innerHTML='<select id="'+selectId+'" class="popup-select">'+options+'</select><button class="gbtn full" onclick="saveProfilePreference(\''+key+'\',\''+selectId+'\')">Save Preference</button>';
+        document.getElementById(selectId).value=value;
+        document.getElementById("actionModal").classList.add("show");
+        document.body.style.overflow="hidden";
+        return;
+      }
+      if(key==="logout") {
+        document.getElementById("modalTitle").textContent="Secure Logout";
+        document.getElementById("modalBody").textContent="আপনি কি account থেকে sign out করতে চান?";
+        document.getElementById("actionModal").classList.add("show");
+        document.body.style.overflow="hidden";
+        const old=document.querySelector("#actionModal .gbtn.full");
+        if(old)old.onclick=atiearnLogout;
+        return;
+      }
+      if(key==="personal") {
+        document.getElementById("modalTitle").textContent="Personal Details";
+        document.getElementById("modalBody").innerHTML='<label>Full name</label><input id="editMemberName" class="popup-select" maxlength="80"><label>Mobile number</label><input id="editMemberMobile" class="popup-select" maxlength="11" inputmode="numeric"><button class="gbtn full" onclick="atiearnSaveProfile()">Save Profile</button>';
+        document.getElementById("editMemberName").value=atiearnProfile?.full_name||"";
+        document.getElementById("editMemberMobile").value=atiearnProfile?.mobile_number||"";
+        document.getElementById("actionModal").classList.add("show");
+        document.body.style.overflow="hidden";
+        return;
+      }
+      if(key==="support") {
+        document.getElementById("modalTitle").textContent="Customer Service";
+        document.getElementById("modalBody").innerHTML='<input id="supportSubject" class="popup-select" maxlength="150" placeholder="Subject"><textarea id="supportMessage" class="popup-select" maxlength="3000" placeholder="Describe your issue"></textarea><button class="gbtn full" onclick="atiearnSubmitSupport()">Submit Support Request</button>';
+        document.getElementById("actionModal").classList.add("show");
+        document.body.style.overflow="hidden";
+        return;
+      }
+      if(key==="wallet" || key==="withdrawals" || key==="salary") {
+        openAction(key==="wallet"?"Activity Points":key==="withdrawals"?"Withdraw Records":"Fixed Salary",
+          "এই prototype-এ real money wallet, deposit, salary বা cash withdrawal service চালু নেই। Activity points শুধু progress tracking-এর জন্য।");
+        return;
+      }
+      if(key==="network" || key==="redeem" || key==="leaderboard" || key==="vip") {
+        openAction("Not connected yet","এই feature-এর জন্য verified policy ও আলাদা secure backend প্রয়োজন। এখনো live নয়।");
+        return;
+      }
+      if(key==="security") {
+        openAction("Security Center","Account security Supabase Auth দিয়ে পরিচালিত হয়। Password কারও সঙ্গে share করবেন না।");
+        return;
+      }
+      openAction("ATIEARNBD", "এই feature এখনো configure করা হয়নি।");
+    }
+
+    async function atiearnSaveProfile() {
+      if(!atiearnRequireLogin())return;
+      const full_name=(document.getElementById("editMemberName")?.value||"").trim();
+      const mobile_number=(document.getElementById("editMemberMobile")?.value||"").trim();
+      if(full_name.length<2 || !/^01[3-9][0-9]{8}$/.test(mobile_number))return showToast("নাম ও সঠিক ১১ সংখ্যার mobile দিন।");
+      const {data,error}=await atiearnSupabase.from("profiles").update({full_name,mobile_number}).eq("id",atiearnUser.id).select("id,full_name,mobile_number").single();
+      if(error){showToast(error.message);return;}
+      atiearnProfile=data;
+      await atiearnLoadMember();
+      closeAction();
+      showToast("Profile saved.");
+    }
+
+    async function atiearnSubmitSupport() {
+      if(!atiearnRequireLogin())return;
+      const subject=(document.getElementById("supportSubject")?.value||"").trim();
+      const message=(document.getElementById("supportMessage")?.value||"").trim();
+      if(subject.length<3 || message.length<10)return showToast("Subject ও বিস্তারিত message লিখুন।");
+      const {error}=await atiearnSupabase.from("support_tickets").insert({user_id:atiearnUser.id,subject,message});
+      if(error){showToast(error.message);return;}
+      closeAction();
+      showToast("Support request submit হয়েছে।");
+    }
+
+    async function atiearnLogout() {
+      const {error}=await atiearnSupabase.auth.signOut();
+      if(error){showToast(error.message);return;}
+      atiearnUser=null;atiearnProfile=null;atiearnPoints=0;atiearnCompleted=[];atiearnCheckins=[];
+      closeAction();
+      openRegisterPreview();
+      switchAuthMode("login");
+      showToast("আপনি sign out করেছেন।");
+    }
+
+    // Payment and package buttons remain safely unavailable until a verified,
+    // compliant payment provider and a reviewed payout policy are configured.
+    function openPaymentMethods() {
+      openAction("Payment service unavailable","Deposit, package purchase and cash payout are not connected. এই prototype থেকে কাউকে টাকা পাঠাবেন না। কোনো payment বা income এখানে verify হয় না।");
+    }
+    function submitDemoPaymentRequest() {
+      showToast("Payment request service চালু নেই। কোনো টাকা পাঠাবেন না।");
+    }
+
+    async function atiearnInit() {
+      try {
+        const {data,error}=await atiearnSupabase.auth.getSession();
+        if(error)throw error;
+        atiearnUser=data.session?.user||null;
+        if(atiearnUser) {
+          await atiearnLoadMember();
+          document.getElementById("registerPreview")?.classList.remove("show");
+          document.body.style.overflow="";
+        }
+        atiearnSupabase.auth.onAuthStateChange(async (_event,session)=>{
+          atiearnUser=session?.user||null;
+          if(atiearnUser) {
+            try { await atiearnLoadMember(); } catch(error) { showToast(error.message||"Account data load হয়নি।"); }
+          }
+        });
+      } catch(error) {
+        showToast("Database connection error: "+(error.message||"Unknown error"));
+      }
+    }
+    atiearnInit();
+
     updateDemoDashboard();
     updateDemoServers();
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
