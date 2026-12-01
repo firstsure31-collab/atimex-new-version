@@ -30,7 +30,7 @@
       --radius: 24px;
     }
     * { box-sizing: border-box; }
-    html { min-height: 100%; background: #f7f9fc; }
+    html { min-height: 100%; overflow-y:auto; background: #f7f9fc; }
     body {
       margin: 0; min-height: 100vh; color: var(--ink);
       font-family: 'DM Sans', sans-serif;
@@ -38,7 +38,7 @@
         radial-gradient(ellipse at 8% 8%, rgba(91, 140, 220, .10), transparent 31%),
         radial-gradient(ellipse at 92% 26%, rgba(72, 120, 202, .10), transparent 30%),
         linear-gradient(180deg, #fbfcfe 0%, #f5f7fb 100%);
-      overflow-x: hidden;
+      overflow-x: hidden; overflow-y:auto; -webkit-overflow-scrolling:touch;
     }
     body::before {
       content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
@@ -215,7 +215,7 @@
     .toast { position: fixed; z-index: 120; bottom: 92px; left: 50%; transform: translate(-50%,15px); opacity: 0; pointer-events: none; width: max-content; max-width: calc(100% - 35px); padding: 11px 15px; color: #fff; background: #172a4d; border: 1px solid rgba(255, 255, 255,.17); border-radius: 13px; font-size: 10px; font-weight: 700; box-shadow: 0 9px 28px rgba(13, 32, 64,.24); transition: .25s; }
     .toast.show { opacity: 1; transform: translate(-50%,0); }
     .foot-note { text-align: center; color: #a1a7af; font-size: 8px; padding: 20px 0 5px; }
-    @media (min-width: 700px) { body { padding: 18px 0; } .app-shell { min-height: calc(100vh - 36px); border: 1px solid #e5eaf0; border-radius: 30px; overflow: hidden; background: rgba(250, 252, 254,.42); box-shadow: 0 25px 85px rgba(33, 56, 94,.08); } .topbar { border-radius: 30px 30px 0 0; } .bottom-nav { bottom: 18px; border-radius: 0 0 30px 30px; } main { padding-left: 20px; padding-right: 20px; } }
+    @media (min-width: 700px) { body { padding: 18px 0; } .app-shell { min-height: calc(100vh - 36px); border: 1px solid #e5eaf0; border-radius: 30px; overflow: visible; background: rgba(250, 252, 254,.42); box-shadow: 0 25px 85px rgba(33, 56, 94,.08); } .topbar { border-radius: 30px 30px 0 0; } .bottom-nav { bottom: 18px; border-radius: 0 0 30px 30px; } main { padding-left: 20px; padding-right: 20px; } }
     @media (max-width: 360px) { main { padding-left: 12px; padding-right: 12px; } .page-title { font-size: 21px; } .balance-amount { font-size: 28px; } .stats-grid { gap: 6px; } .stat-card { padding: 11px 7px; } .stat-value { font-size: 13px; } .plan-card { padding: 12px; } }
     @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 
@@ -298,7 +298,7 @@
     .service-row.logout .service-copy b { color:#be756b; }
 
     /* Standalone registration preview based on the supplied reference screen. */
-    .auth-screen { display:none; position:fixed; inset:0; z-index:100; overflow-y:auto; background:#eef0f2; color:#141c2b; padding:0 12px 26px; }
+    .auth-screen { display:none; position:fixed; inset:0; z-index:100; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; background:#eef0f2; color:#141c2b; padding:0 12px 26px; }
     .auth-screen.show { display:block; animation:authFade .22s ease both; }
     @keyframes authFade { from { opacity:0; } to { opacity:1; } }
     .auth-shell { width:min(100%,390px); min-height:100vh; margin:0 auto; background:#fffdfa; box-shadow:0 0 38px rgba(24, 38, 61,.08); }
@@ -1245,6 +1245,46 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    // Safe storage adapter: use browser storage when allowed, otherwise keep this page session alive in memory.
+    const atiearnStorageMemory = new Map();
+    function atiearnStorageGet(key) {
+      const normalized = String(key);
+      try {
+        const value = window.localStorage.getItem(normalized);
+        if (value !== null) atiearnStorageMemory.set(normalized, value);
+        return value !== null ? value : (atiearnStorageMemory.get(normalized) ?? null);
+      } catch (_) {
+        return atiearnStorageMemory.get(normalized) ?? null;
+      }
+    }
+    function atiearnStorageSet(key, value) {
+      const normalized = String(key);
+      const stored = String(value);
+      atiearnStorageMemory.set(normalized, stored);
+      try { window.localStorage.setItem(normalized, stored); } catch (_) {}
+    }
+    function atiearnStorageRemove(key) {
+      const normalized = String(key);
+      atiearnStorageMemory.delete(normalized);
+      try { window.localStorage.removeItem(normalized); } catch (_) {}
+    }
+
+    // Unlock the document whenever every full-screen overlay is closed.
+    function atiearnUpdateScrollLock() {
+      const adminModal = document.getElementById("atiearnAdminModal");
+      const overlayOpen = Boolean(
+        document.getElementById("atimexSplash") ||
+        document.querySelector(".auth-screen.show, .modal-backdrop.show, .payment-screen.show") ||
+        (adminModal && (adminModal.classList.contains("open") || adminModal.style.display === "flex"))
+      );
+      const overflow = overlayOpen ? "hidden" : "auto";
+      if (document.documentElement) document.documentElement.style.overflowY = overflow;
+      if (document.body) {
+        document.body.style.overflowY = overflow;
+        document.body.style.overflowX = "hidden";
+        document.body.style.webkitOverflowScrolling = "touch";
+      }
+    }
     'use strict';
     function switchTab(tabId) {
       const pages = document.querySelectorAll('.page');
@@ -1258,11 +1298,11 @@
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').textContent = body;
       document.getElementById('actionModal').classList.add('show');
-      document.body.style.overflow = 'hidden';
+      atiearnUpdateScrollLock();
     }
     function closeAction() {
       document.getElementById('actionModal').classList.remove('show');
-      document.body.style.overflow = '';
+      atiearnUpdateScrollLock();
     }
     const DEMO_PAYMENT_METHODS = {
       bkash:{name:"bKash",logo:'<img src="https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/bkash.png" alt="bKash logo">',className:"bkash"},
@@ -1310,7 +1350,7 @@
       document.getElementById("paymentDetail").hidden=true;
       const paymentScreen=document.getElementById("paymentScreen");
       if(paymentScreen){paymentScreen.hidden=false;paymentScreen.setAttribute("aria-hidden","false");paymentScreen.classList.add("show");paymentScreen.scrollTop=0;}
-      document.body.style.overflow="hidden";
+      atiearnUpdateScrollLock();
       const status=document.getElementById("demoPaymentStatus");
       if(status){status.hidden=true;status.textContent="";}
       const sender=document.getElementById("demoSenderNumber");if(sender)sender.value="";
@@ -1380,7 +1420,7 @@
     function closePaymentScreen(){
       const paymentScreen=document.getElementById("paymentScreen");
       if(paymentScreen){paymentScreen.classList.remove("show");paymentScreen.hidden=true;paymentScreen.setAttribute("aria-hidden","true");}
-      document.body.style.overflow="";
+      atiearnUpdateScrollLock();
       paymentContext={type:"deposit",packageKey:null,method:null,step:"chooser"};
     }
     function submitDemoPaymentRequestUI(){
@@ -1425,30 +1465,30 @@
       }
       if (key === "currency" || key === "language") {
         try {
-          const saved = localStorage.getItem("atimex_profile_" + key);
+          const saved = atiearnStorageGet("atimex_profile_" + key);
           const select = document.getElementById(key === "currency" ? "profileCurrency" : "profileLanguage");
           if (saved && select) select.value = saved;
         } catch (_) {}
       }
       document.getElementById("actionModal").classList.add("show");
-      document.body.style.overflow = "hidden";
+      atiearnUpdateScrollLock();
     }
     function saveProfilePreference(key, selectId) {
       const select = document.getElementById(selectId);
       if (!select) return;
-      try { localStorage.setItem("atimex_profile_" + key, select.value); }
+      try { atiearnStorageSet("atimex_profile_" + key, select.value); }
       catch (error) { showToast("Preference could not be saved in this browser."); return; }
       showToast("Preference saved on this device.");
       closeAction();
     }
     function getDemoServers() {
       try {
-        const raw = JSON.parse(localStorage.getItem("atimex_demo_servers") || "[]");
+        const raw = JSON.parse(atiearnStorageGet("atimex_demo_servers") || "[]");
         return Array.isArray(raw) ? raw.filter(item => item && Object.prototype.hasOwnProperty.call(DEMO_SERVER_PACKAGES,item.key)) : [];
       } catch (_) { return []; }
     }
     function saveDemoServers(items) {
-      try { localStorage.setItem("atimex_demo_servers", JSON.stringify(items)); }
+      try { atiearnStorageSet("atimex_demo_servers", JSON.stringify(items)); }
       catch (error) { showToast("Package status could not be saved on this device."); }
     }
     function activateDemoServer(key) {
@@ -1493,13 +1533,13 @@
       const screen = document.getElementById('registerPreview');
       if (!screen) return;
       screen.classList.add('show');
-      document.body.style.overflow = 'hidden';
+      atiearnUpdateScrollLock();
       screen.scrollTop = 0;
       switchAuthMode('register');
     }
     function closeRegisterPreview() {
       document.getElementById('registerPreview')?.classList.remove('show');
-      document.body.style.overflow = '';
+      atiearnUpdateScrollLock();
     }
     function switchAuthMode(mode) {
       const isRegister = mode === 'register';
@@ -1768,7 +1808,7 @@
       requestAnimationFrame(animate);
     }
     window.addEventListener('load', () => {
-      document.body.style.overflow = 'hidden';
+      atiearnUpdateScrollLock();
       // Prepare the canvas texture and every fragment before the 6-second intro finishes.
       window.atimexSplashShatterCache = prepareATIEARNBDGlassShatter(document.getElementById('atimexSplash'));
       window.setTimeout(showAuthAfterSplash, 6000);
@@ -1778,7 +1818,7 @@
     const demoTaskCategories = { profile:'profile', daily:'daily', guide:'learning', security:'learning' };
     function getDemoState() {
       try {
-        const raw = JSON.parse(localStorage.getItem('atimex_safe_preview_state') || '{}');
+        const raw = JSON.parse(atiearnStorageGet('atimex_safe_preview_state') || '{}');
         return {
           points:Number(raw.points || 0),
           completed:Array.isArray(raw.completed) ? raw.completed : [],
@@ -1788,7 +1828,7 @@
       } catch (_) { return { points:0, completed:[], checkinDate:'', streak:0 }; }
     }
     function saveDemoState(state) {
-      try { localStorage.setItem('atimex_safe_preview_state', JSON.stringify(state)); }
+      try { atiearnStorageSet('atimex_safe_preview_state', JSON.stringify(state)); }
       catch (error) { console.warn('Activity state could not be saved:', error); }
     }
     function localDayKey() {
@@ -1883,7 +1923,17 @@
     const ATIEARNBD_SUPABASE_URL = "https://mhssbccnqmhurmweujlq.supabase.co";
     const ATIEARNBD_SUPABASE_KEY = "sb_publishable_VpEiq822mmUuN3lko7Wi1g_lM0JWu9w";
     const atiearnSupabase = window.supabase.createClient(ATIEARNBD_SUPABASE_URL, ATIEARNBD_SUPABASE_KEY, {
-      auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+      auth: {
+        flowType: "implicit",
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true,
+        storage: {
+          getItem: atiearnStorageGet,
+          setItem: atiearnStorageSet,
+          removeItem: atiearnStorageRemove
+        }
+      }
     });
     let atiearnUser = null;
     let atiearnAuthReady = false;
@@ -1976,7 +2026,7 @@
       const screen = document.getElementById("registerPreview");
       if (screen) {
         screen.classList.add("show");
-        document.body.style.overflow = "hidden";
+        atiearnUpdateScrollLock();
         screen.scrollTop = 0;
         switchAuthMode("login");
         atiearnSetAuthNotice(
@@ -2050,7 +2100,7 @@
       const screen = document.getElementById("registerPreview");
       if (!screen) return;
       screen.classList.add("show");
-      document.body.style.overflow = "hidden";
+      atiearnUpdateScrollLock();
       screen.scrollTop = 0;
       switchAuthMode("register");
     }
@@ -2061,7 +2111,7 @@
         return;
       }
       document.getElementById("registerPreview")?.classList.remove("show");
-      document.body.style.overflow = "";
+      atiearnUpdateScrollLock();
     }
 
     async function submitRegisterPreview(event) {
@@ -2113,7 +2163,7 @@
         if (data.session && data.user) {
           atiearnUser = data.user;
           document.getElementById("registerPreview")?.classList.remove("show");
-          document.body.style.overflow = "";
+          atiearnUpdateScrollLock();
           try {
             await atiearnLoadMemberSafe();
             showToast("Account তৈরি হয়েছে। Welcome to ATIEARNBD!");
@@ -2181,7 +2231,7 @@
         if (!atiearnUser) throw new Error("Login session তৈরি হয়নি। আবার চেষ্টা করুন।");
 
         document.getElementById("registerPreview")?.classList.remove("show");
-        document.body.style.overflow = "";
+        atiearnUpdateScrollLock();
         try {
           await atiearnLoadMemberSafe();
           showToast("Login successful.");
@@ -2392,8 +2442,8 @@
       }
       const currency = prefResult.data?.currency || "BDT";
       const language = prefResult.data?.language || "system";
-      localStorage.setItem("atiearnbd_profile_currency", currency);
-      localStorage.setItem("atiearnbd_profile_language", language);
+      atiearnStorageSet("atiearnbd_profile_currency", currency);
+      atiearnStorageSet("atiearnbd_profile_language", language);
       atiearnRenderDashboard();
       // Notifications are secondary; do not keep the main dashboard waiting for them.
       atiearnLoadNotifications().catch(error => console.warn("ATIEARNBD notifications load failed:", error));
@@ -2480,7 +2530,7 @@
       else return;
       const {error}=await atiearnSupabase.from("profile_preferences").upsert(patch,{onConflict:"user_id"});
       if(error){showToast(error.message);return;}
-      localStorage.setItem("atiearnbd_profile_"+key,select.value);
+      atiearnStorageSet("atiearnbd_profile_"+key,select.value);
       showToast("Preference account-এ save হয়েছে।");
       closeAction();
     }
@@ -2617,7 +2667,7 @@
         '<div class="profile-popup-card"><strong>Live website updates</strong><small>GitHub Pages-এ নতুন code deploy হলে app পরেরবার open/reload করলে নতুন version load করবে।</small></div>' +
         '<div class="popup-note">এটি installable web app (PWA)। Signed APK এখনো তৈরি হয়নি।</div>';
       document.getElementById("actionModal").classList.add("show");
-      document.body.style.overflow = "hidden";
+      atiearnUpdateScrollLock();
       atiearnUpdateAppInstallPanel();
     }
 
@@ -2628,7 +2678,7 @@
         return;
       }
       if(key==="currency" || key==="language") {
-        const value=localStorage.getItem("atiearnbd_profile_"+key)||(key==="currency"?"BDT":"system");
+        const value=atiearnStorageGet("atiearnbd_profile_"+key)||(key==="currency"?"BDT":"system");
         const label=key==="currency"?"Currency":"Language";
         const options=key==="currency"?'<option value="BDT">BDT</option><option value="USDT">USDT</option><option value="INR">INR</option>':'<option value="system">System</option><option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>';
         const selectId=key==="currency"?"profileCurrency":"profileLanguage";
@@ -2636,14 +2686,14 @@
         document.getElementById("modalBody").innerHTML='<select id="'+selectId+'" class="popup-select">'+options+'</select><button class="gbtn full" onclick="saveProfilePreference(\''+key+'\',\''+selectId+'\')">Save Preference</button>';
         document.getElementById(selectId).value=value;
         document.getElementById("actionModal").classList.add("show");
-        document.body.style.overflow="hidden";
+        atiearnUpdateScrollLock();
         return;
       }
       if(key==="logout") {
         document.getElementById("modalTitle").textContent="Secure Logout";
         document.getElementById("modalBody").textContent="আপনি কি account থেকে sign out করতে চান?";
         document.getElementById("actionModal").classList.add("show");
-        document.body.style.overflow="hidden";
+        atiearnUpdateScrollLock();
         const old=document.querySelector("#actionModal .gbtn.full");
         if(old)old.onclick=atiearnLogout;
         return;
@@ -2654,14 +2704,14 @@
         document.getElementById("editMemberName").value=atiearnProfile?.full_name||"";
         document.getElementById("editMemberMobile").value=atiearnProfile?.mobile_number||"";
         document.getElementById("actionModal").classList.add("show");
-        document.body.style.overflow="hidden";
+        atiearnUpdateScrollLock();
         return;
       }
       if(key==="support") {
         document.getElementById("modalTitle").textContent="Customer Service";
         document.getElementById("modalBody").innerHTML='<input id="supportSubject" class="popup-select" maxlength="150" placeholder="Subject"><textarea id="supportMessage" class="popup-select" maxlength="3000" placeholder="Describe your issue"></textarea><button class="gbtn full" onclick="atiearnSubmitSupport()">Submit Support Request</button>';
         document.getElementById("actionModal").classList.add("show");
-        document.body.style.overflow="hidden";
+        atiearnUpdateScrollLock();
         return;
       }
       if(key==="wallet" || key==="withdrawals" || key==="salary") {
@@ -2686,7 +2736,7 @@
           '</form>' +
           '<div class="popup-note">Never share your password, Google verification code or recovery link.</div>';
         document.getElementById("actionModal").classList.add("show");
-        document.body.style.overflow = "hidden";
+        atiearnUpdateScrollLock();
         return;
       }
       openAction("ATIEARNBD", "এই feature এখনো configure করা হয়নি।");
@@ -2776,7 +2826,7 @@
       document.getElementById("modalTitle").textContent="Notifications";
       document.getElementById("modalBody").innerHTML=lines+(unread.length?'<button class="gbtn full" onclick="atiearnMarkNotificationsRead()">Mark all as read</button>':"");
       document.getElementById("actionModal").classList.add("show");
-      document.body.style.overflow="hidden";
+      atiearnUpdateScrollLock();
     }
 
     async function atiearnMarkNotificationsRead() {
@@ -2870,7 +2920,7 @@
 
           if (event === "SIGNED_IN" && atiearnUser) {
             document.getElementById("registerPreview")?.classList.remove("show");
-            document.body.style.overflow = "";
+            atiearnUpdateScrollLock();
             Promise.resolve().then(() => atiearnLoadMemberSafe()).catch(error => {
               showToast(error.message || "Account data load হয়নি।");
             });
@@ -2894,7 +2944,7 @@
           } else {
             // Show the app immediately; load member records without blocking the whole screen.
             document.getElementById("registerPreview")?.classList.remove("show");
-            document.body.style.overflow = "";
+            atiearnUpdateScrollLock();
             await atiearnLoadMemberSafe();
           }
         }
@@ -2930,11 +2980,11 @@ function atiearnOpenAdminPanel(){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){showToast("Admin access denied.");return;}
  const modal=document.getElementById("atiearnAdminModal");if(!modal)return;
  document.getElementById("atiearnAdminIdentity").textContent="Verified UID • "+atiearnUser.id;
- modal.style.display="flex";modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
+ modal.style.display="flex";modal.setAttribute("aria-hidden","false");atiearnUpdateScrollLock();
  requestAnimationFrame(()=>modal.classList.add("open"));
  atiearnAdminRefresh();
 }
-function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAdminModal");if(!modal)return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");setTimeout(()=>{if(!modal.classList.contains("open"))modal.style.display="none";},300);document.body.style.overflow="";}
+function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAdminModal");if(!modal)return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");setTimeout(()=>{if(!modal.classList.contains("open"))modal.style.display="none";atiearnUpdateScrollLock();},300);atiearnUpdateScrollLock();}
 function atiearnAdminSwitchTab(tab){
  if(!["overview","members","tasks","activity","support"].includes(tab))return;
  atiearnAdminState.tab=tab;
