@@ -3261,7 +3261,7 @@ async function atiearnAdminRefresh(){
  atiearnAdminSetStatus("Refreshing live Supabase data…");
  try{
   const [members,tasks,activity,support,payments]=await Promise.all([
-   atiearnSupabase.from("profiles").select("id,full_name,mobile_number,created_at").order("created_at",{ascending:false}).limit(500),
+   atiearnSupabase.from("profiles").select("id,full_name,mobile_number,balance,created_at").order("created_at",{ascending:false}).limit(500),
    atiearnSupabase.from("tasks").select("code,title,description,category,points,is_active,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("activity_ledger").select("id,user_id,event_type,event_key,points,description,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("support_tickets").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200),
