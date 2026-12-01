@@ -2096,7 +2096,10 @@
     }
 
     function openRegisterPreview() {
-      if (atiearnUser) return;
+      if (atiearnUser) {
+        atiearnUpdateScrollLock();
+        return;
+      }
       const screen = document.getElementById("registerPreview");
       if (!screen) return;
       screen.classList.add("show");
