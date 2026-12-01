@@ -71,6 +71,7 @@
     .top-actions { display: flex; align-items: center; gap: 9px; }
     .icon-btn { width: 39px; height: 39px; border: 1px solid #e3e8f0; border-radius: 13px; display: grid; place-items: center; color: #4c5c79; background: rgba(255, 255, 255,.92); position: relative; box-shadow: 0 5px 15px rgba(30, 53, 94,.05); cursor: pointer; }
     .icon-btn .dot { position: absolute; right: 8px; top: 7px; width: 6px; height: 6px; border: 1.5px solid white; background: #f2a93b; border-radius: 50%; }
+    .icon-btn .dot.count { display:flex; align-items:center; justify-content:center; right:3px; top:3px; width:auto; min-width:15px; height:15px; padding:0 3px; box-sizing:border-box; color:#fff; font:900 8px/1 'DM Sans',sans-serif; }
     .preview-pill { border: 1px solid #d8e2f1; background: #f0f4fb; color: #163e8b; padding: 7px 10px; border-radius: 30px; font-size: 9px; letter-spacing: .8px; font-weight: 900; }
 
     main { padding: 19px 16px 10px; }
@@ -748,6 +749,7 @@
     .payment-tutorial-heading i{color:#154096}
     .payment-tutorial ol{margin:10px 0 0;padding-left:18px;color:#7e8691;font-size:8px;line-height:1.8}
     .payment-tutorial li{padding:2px 0 2px 3px}
+    .payment-tutorial li b{color:#313f53}
     .payment-copy{border:1px solid #d8e1ee;border-radius:10px;background:#eff3fa;color:#133c8b;padding:8px 11px;font:900 8px 'DM Sans',sans-serif;cursor:pointer}
     .payment-copy:active{transform:scale(.97)}
     .payment-recipient-box{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;padding:12px;border:1px solid #e1e6ec;border-radius:13px;background:#f8fafc}
@@ -822,6 +824,7 @@
 #atiearnAdminShell .aa-pill{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid rgba(83,220,169,.18);border-radius:999px;color:#8debc8;background:rgba(16,185,129,.08);font-size:8px;font-weight:900;white-space:nowrap}
 #atiearnAdminShell .aa-action{padding:8px 10px;border:1px solid rgba(83,220,169,.2);border-radius:10px;color:#8debc8;background:rgba(16,185,129,.08);font-size:9px;font-weight:900;cursor:pointer;white-space:nowrap}
 #atiearnAdminShell .aa-action.warn{border-color:rgba(251,191,36,.25);color:#fcd58a;background:rgba(245,158,11,.08)}
+#atiearnAdminShell .aa-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex:0 0 auto}
 #atiearnAdminShell .aa-empty{padding:28px 15px;border:1px dashed rgba(255,255,255,.13);border-radius:16px;color:#82949d;text-align:center;font-size:11px}
 #atiearnAdminShell .aa-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid rgba(255,255,255,.08);color:#637782;background:rgba(2,9,17,.7);font-size:9px}
 #atiearnAdminShell .aa-status{margin-top:12px;color:#81949e;font-size:10px}
@@ -852,7 +855,7 @@
         <div class="logo-orbit"><div class="logo-inner"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="none"><path d="M7.5 38 18.7 12.8c1.9-4.3 8.7-4.3 10.6 0L40.5 38" stroke="currentColor" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 28.5h14" stroke="currentColor" stroke-width="4.1" stroke-linecap="round"/><path d="m24.5 31 8.2-8.2 6.1 6.1M32.7 22.8h6.1v6.1" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
         <div><div class="brand-name">ATIEARNBD</div><div class="brand-sub">EARN · GROW · REWARD</div></div>
       </div>
-      <div class="top-actions"><button class="icon-btn" aria-label="Notifications" onclick="openAction('Notifications','Your account updates and important notices will appear here.')"><i class="fa-regular fa-bell"></i><span class="dot"></span></button></div>
+      <div class="top-actions"><button class="icon-btn" aria-label="Notifications" onclick="atiearnShowNotifications()"><i class="fa-regular fa-bell"></i><span class="dot" style="display:none"></span></button></div>
     </header>
 
     <main>
@@ -1155,9 +1158,12 @@
           <div class="payment-tutorial">
             <div class="payment-tutorial-heading"><i class="fa-solid fa-book-open"></i><b>কীভাবে করবেন · Tutorial</b></div>
             <ol>
-              <li>.</li>
-              <li>.</li>
-              <li>নি.</li>
+              <li>নিচের <b>PAYMENT NUMBER</b> বক্সে দেখানো নম্বরটির পাশে <b>COPY</b> বাটনে চাপ দিয়ে নম্বরটি কপি করুন।</li>
+              <li>আপনার ফোনে <b class="pay-app-name">নির্বাচিত অ্যাপ</b> অ্যাপটি খুলে <b>Send Money</b> অপশনটি বেছে নিন (Cash Out বা Payment নয়)।</li>
+              <li>Receiver নম্বরের ঘরে কপি করা নম্বরটি পেস্ট করুন, টাকার ঘরে ঠিক <b class="pay-amount-text">নির্ধারিত পরিমাণ</b> লিখুন এবং PIN দিয়ে Send Money সম্পন্ন করুন।</li>
+              <li>টাকা পাঠানো সফল হলে অ্যাপের স্ক্রিন বা SMS-এ পাওয়া <b>Transaction ID (TrxID)</b> কপি করুন।</li>
+              <li>এই পেজে ফিরে এসে <b>SENDER NUMBER</b> ঘরে যে নম্বর থেকে টাকা পাঠিয়েছেন সেই ১১ ডিজিটের নম্বরটি লিখুন এবং <b>TRANSACTION ID</b> ঘরে কপি করা TrxID পেস্ট করুন।</li>
+              <li>সবশেষে <b>SUBMIT REQUEST</b> বাটনে চাপ দিন। Admin যাচাই করে approve বা reject করলে উপরের বেল আইকনে নোটিফিকেশন পাবেন।</li>
             </ol>
           </div>
           <div class="payment-recipient-box">
@@ -1168,7 +1174,7 @@
           <input class="payment-field" id="demoSenderNumber" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="off">
           <label class="payment-field-label" for="demoTrxId">TRANSACTION ID</label>
           <input class="payment-field" id="demoTrxId" type="text" maxlength="20" placeholder="Enter transaction ID" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
-          <button class="gbtn full" style="margin-top:13px" onclick="submitDemoPaymentRequest()"><i class="fa-solid fa-shield-check"></i> CHECK DETAILS</button>
+          <button class="gbtn full" id="paymentSubmitBtn" style="margin-top:13px" onclick="submitDemoPaymentRequest()"><i class="fa-solid fa-shield-check"></i> SUBMIT REQUEST</button>
           <div id="demoPaymentStatus" class="demo-payment-status" hidden></div>
           <p class="payment-footnote">.</p>
         </div>
@@ -1357,6 +1363,23 @@
       const trx=document.getElementById("demoTrxId");if(trx)trx.value="";
       if(method)openPaymentMethod(method);
     }
+    function atiearnFormatTaka(value){
+      return "৳ "+Number(value||0).toLocaleString("en-BD");
+    }
+    function paymentGetAmount(){
+      if(paymentContext.type==="package"){
+        const pack=DEMO_SERVER_PACKAGES[paymentContext.packageKey];
+        return pack?pack.price:null;
+      }
+      const raw=Number(document.getElementById("depositAmountInput")?.value||0);
+      return Number.isInteger(raw)&&raw>=100?raw:null;
+    }
+    function atiearnRefreshPaymentTutorial(){
+      const app=DEMO_PAYMENT_METHODS[paymentContext.method]?.name||"নির্বাচিত অ্যাপ";
+      const amount=paymentGetAmount();
+      document.querySelectorAll(".pay-app-name").forEach(el=>{el.textContent=app;});
+      document.querySelectorAll(".pay-amount-text").forEach(el=>{el.textContent=amount?atiearnFormatTaka(amount):"নির্ধারিত পরিমাণ";});
+    }
     function updatePaymentAmountPreview(){
       if(paymentContext.type!=="deposit")return;
       const input=document.getElementById("depositAmountInput");
@@ -1366,10 +1389,12 @@
       const detailAmount=document.getElementById("paymentDetailContextAmount");
       if(amount)amount.textContent=display;
       if(detailAmount)detailAmount.textContent=display;
+      atiearnRefreshPaymentTutorial();
     }
     function openPaymentMethod(method){
       const data=DEMO_PAYMENT_METHODS[method];
       if(!data)return;
+      if(paymentContext.type!=="package" && !paymentGetAmount()){showToast("Deposit amount কমপক্ষে ৳ 100 (পূর্ণ সংখ্যা) দিন।");return;}
       paymentContext.method=method;
       paymentContext.step="detail";
       document.getElementById("paymentChooser").hidden=true;
@@ -1391,9 +1416,10 @@
       }else{
         title.textContent="Deposit details";
         amount.textContent="No live amount";
-        label.textContent="DEPOSIT DETAILS · SERVICE NOT CONNECTED";
+        label.textContent="DEPOSIT REQUEST";
       }
       if(paymentContext.type==="deposit")updatePaymentAmountPreview();
+      atiearnRefreshPaymentTutorial();
       const status=document.getElementById("demoPaymentStatus");
       if(status){status.hidden=true;status.textContent="";}
       document.getElementById("demoSenderNumber").value="";
@@ -1423,16 +1449,48 @@
       atiearnUpdateScrollLock();
       paymentContext={type:"deposit",packageKey:null,method:null,step:"chooser"};
     }
-    function submitDemoPaymentRequestUI(){
-      if(!paymentContext.method){showToast("আগে একটি payment method নির্বাচন করুন।");return;}
+    let paymentSubmitting=false;
+    async function submitDemoPaymentRequestUI(){
+      if(paymentSubmitting)return;
+      const methodData=DEMO_PAYMENT_METHODS[paymentContext.method];
+      if(!methodData){showToast("আগে একটি payment method নির্বাচন করুন।");return;}
+      if(!atiearnUser){closePaymentScreen();atiearnRequireLogin();return;}
+      const amount=paymentGetAmount();
+      if(!amount){showToast("সঠিক amount দিন (কমপক্ষে ৳ 100)।");return;}
       const sender=(document.getElementById("demoSenderNumber").value||"").replace(/\s+/g,"");
       const trx=(document.getElementById("demoTrxId").value||"").trim().toUpperCase();
       if(!/^01[3-9][0-9]{8}$/.test(sender)){showToast("Sender number হিসেবে ১১ ডিজিট লিখুন।");return;}
       if(!/^[A-Z0-9]{6,20}$/.test(trx)){showToast("একটি valid TrxID লিখুন।");return;}
+      const row={
+        user_id:atiearnUser.id,
+        request_type:paymentContext.type==="package"?"package":"deposit",
+        payment_method:methodData.name,
+        amount:amount,
+        sender_number:sender,
+        trx_id:trx,
+        status:"pending"
+      };
       const status=document.getElementById("demoPaymentStatus");
-      status.hidden=false;
-      status.innerHTML='<i class="fa-solid fa-circle-check"></i> Details checked · Status: <b>NOT SUBMITTED</b><br><small>Payment verify বা request server-এ submit হয়নি। কোনো balance credit বা package active হয়নি।</small>';
-      showToast("Details checked · No payment request submitted.");
+      const button=document.getElementById("paymentSubmitBtn");
+      paymentSubmitting=true;
+      if(button){button.disabled=true;button.style.opacity=".65";}
+      try{
+        const {error}=await atiearnSupabase.from("payment_requests").insert(row);
+        if(error)throw error;
+        status.hidden=false;
+        status.innerHTML='<i class="fa-solid fa-circle-check"></i> Request submitted · Status: <b>PENDING</b><br><small>'+atiearnEscapeHtml(methodData.name)+' · '+atiearnFormatTaka(amount)+' · TrxID '+atiearnEscapeHtml(trx)+'<br>Admin যাচাই করার পর approve বা reject হলে notification পাবেন। এখনই কোনো balance credit বা package active হয়নি।</small>';
+        document.getElementById("demoSenderNumber").value="";
+        document.getElementById("demoTrxId").value="";
+        showToast("Request submit হয়েছে · Admin review করবেন।");
+      }catch(error){
+        const message=error&&error.code==="23505"?"এই TrxID আগেই submit করা হয়েছে।":((error&&error.message)||"Request submit হয়নি। আবার চেষ্টা করুন।");
+        status.hidden=false;
+        status.innerHTML='<i class="fa-solid fa-circle-exclamation"></i> Request submit হয়নি · <b>'+atiearnEscapeHtml(message)+'</b>';
+        showToast(message);
+      }finally{
+        paymentSubmitting=false;
+        if(button){button.disabled=false;button.style.opacity="";}
+      }
     }
 
 
@@ -2574,14 +2632,140 @@
       return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     }
 
-    async function atiearnLoadNotifications() {
-      if(!atiearnUser) return;
-      const {data,error}=await atiearnSupabase.from("user_notifications").select("id,title,body,created_at,read_at").eq("user_id",atiearnUser.id).order("created_at",{ascending:false}).limit(20);
-      if(error) return;
-      atiearnNotifications=data||[];
-      const unread=(data||[]).filter(n=>!n.read_at).length;
+    /* ===== Notifications · Supabase Realtime ===== */
+    const ATIEARN_NOTIFICATIONS_TABLE = "notifications"; // change to "user_notifications" if that is the table name in your project
+    let atiearnNotifications = [];
+    let atiearnNotificationsChannel = null;
+    let atiearnNotificationsChannelUser = null;
+    let atiearnNotificationsHadSubscribe = false;
+
+    function atiearnUnreadCount() {
+      return atiearnNotifications.filter(n=>!n.read_at).length;
+    }
+
+    function atiearnUpdateNotificationBadge() {
       const dot=document.querySelector(".top-actions .dot");
-      if(dot)dot.style.display=unread?"block":"none";
+      if(!dot) return;
+      const button=dot.parentElement;
+      const unread=atiearnUser?atiearnUnreadCount():0;
+      if(unread){
+        dot.textContent=unread>99?"99+":String(unread);
+        dot.classList.add("count");
+        dot.style.display="flex";
+        if(button)button.setAttribute("aria-label","Notifications ("+unread+" unread)");
+      }else{
+        dot.textContent="";
+        dot.classList.remove("count");
+        dot.style.display="none";
+        if(button)button.setAttribute("aria-label","Notifications");
+      }
+    }
+
+    function atiearnSortNotifications() {
+      atiearnNotifications.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      atiearnNotifications=atiearnNotifications.slice(0,50);
+    }
+
+    function atiearnNotificationsModalOpen() {
+      return !!document.getElementById("actionModal")?.classList.contains("show") && document.getElementById("modalTitle")?.textContent==="Notifications";
+    }
+
+    function atiearnRenderNotifications() {
+      const unread=atiearnUnreadCount();
+      const lines=atiearnNotifications.length
+        ? atiearnNotifications.map(n=>'<div class="profile-popup-card"'+(n.read_at?'':' style="border-left:3px solid #f2a93b"')+'><strong>'+atiearnEscapeHtml(n.title)+'</strong><small>'+atiearnEscapeHtml(n.body)+' · '+new Date(n.created_at).toLocaleString()+'</small></div>').join("")
+        : '<div class="popup-empty"><b>No notifications</b><small>আপনার account update এখানে দেখাবে।</small></div>';
+      document.getElementById("modalBody").innerHTML=lines+(atiearnNotifications.length?'<button class="gbtn full" onclick="atiearnMarkNotificationsRead()"'+(unread?'':' disabled style="opacity:.55"')+'>Mark all as read</button>':"");
+    }
+
+    function atiearnRenderNotificationsIfOpen() {
+      if(atiearnNotificationsModalOpen()) atiearnRenderNotifications();
+    }
+
+    function atiearnHandleNotificationChange(payload) {
+      const row=payload.new&&payload.new.id!==undefined?payload.new:null;
+      if(payload.eventType==="INSERT"&&row){
+        if(!atiearnNotifications.some(n=>n.id===row.id)){
+          atiearnNotifications.unshift(row);
+          atiearnSortNotifications();
+          if(!row.read_at) showToast(row.title||"নতুন notification এসেছে।");
+        }
+      }else if(payload.eventType==="UPDATE"&&row){
+        const index=atiearnNotifications.findIndex(n=>n.id===row.id);
+        if(index>=0) atiearnNotifications[index]={...atiearnNotifications[index],...row};
+        else{atiearnNotifications.unshift(row);atiearnSortNotifications();}
+      }else if(payload.eventType==="DELETE"&&payload.old&&payload.old.id!==undefined){
+        atiearnNotifications=atiearnNotifications.filter(n=>n.id!==payload.old.id);
+      }
+      atiearnUpdateNotificationBadge();
+      atiearnRenderNotificationsIfOpen();
+    }
+
+    function atiearnStopNotificationsRealtime() {
+      if(atiearnNotificationsChannel){
+        try{atiearnSupabase.removeChannel(atiearnNotificationsChannel);}catch(_){}
+      }
+      atiearnNotificationsChannel=null;
+      atiearnNotificationsChannelUser=null;
+      atiearnNotificationsHadSubscribe=false;
+    }
+
+    function atiearnResetNotifications() {
+      atiearnStopNotificationsRealtime();
+      atiearnNotifications=[];
+      atiearnUpdateNotificationBadge();
+    }
+
+    function atiearnStartNotificationsRealtime() {
+      if(!atiearnUser) return;
+      const userId=atiearnUser.id;
+      if(atiearnNotificationsChannel&&atiearnNotificationsChannelUser===userId) return;
+      atiearnStopNotificationsRealtime();
+      atiearnNotificationsChannelUser=userId;
+      atiearnNotificationsChannel=atiearnSupabase
+        .channel("atiearn-notifications-"+userId)
+        .on("postgres_changes",{event:"*",schema:"public",table:ATIEARN_NOTIFICATIONS_TABLE,filter:"user_id=eq."+userId},atiearnHandleNotificationChange)
+        .subscribe(status=>{
+          if(atiearnNotificationsChannelUser!==userId) return;
+          if(status==="SUBSCRIBED"){
+            // After a reconnect, re-sync anything that arrived while the socket was down.
+            if(atiearnNotificationsHadSubscribe) atiearnLoadNotifications().catch(()=>{});
+            atiearnNotificationsHadSubscribe=true;
+          }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+            console.warn("ATIEARNBD notifications realtime status:",status);
+          }
+        });
+    }
+
+    async function atiearnLoadNotifications() {
+      if(!atiearnUser){atiearnNotifications=[];atiearnUpdateNotificationBadge();return;}
+      const userId=atiearnUser.id;
+      const {data,error}=await atiearnSupabase.from(ATIEARN_NOTIFICATIONS_TABLE).select("id,title,body,created_at,read_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(50);
+      if(error){console.warn("ATIEARNBD notifications load failed:",error.message);return;}
+      if(!atiearnUser||atiearnUser.id!==userId) return;
+      atiearnNotifications=data||[];
+      atiearnUpdateNotificationBadge();
+      atiearnRenderNotificationsIfOpen();
+      atiearnStartNotificationsRealtime();
+    }
+
+    async function atiearnShowNotifications() {
+      if(!atiearnRequireLogin()) return;
+      document.getElementById("modalTitle").textContent="Notifications";
+      atiearnRenderNotifications();
+      document.getElementById("actionModal").classList.add("show");
+      atiearnUpdateScrollLock();
+      await atiearnLoadNotifications();
+    }
+
+    async function atiearnMarkNotificationsRead() {
+      if(!atiearnUser||!atiearnUnreadCount()) return;
+      const now=new Date().toISOString();
+      const {error}=await atiearnSupabase.from(ATIEARN_NOTIFICATIONS_TABLE).update({read_at:now}).eq("user_id",atiearnUser.id).is("read_at",null);
+      if(error){showToast(error.message);return;}
+      atiearnNotifications=atiearnNotifications.map(n=>n.read_at?n:{...n,read_at:now});
+      atiearnUpdateNotificationBadge();
+      atiearnRenderNotifications();
     }
 
     let atiearnDeferredInstallPrompt = null;
@@ -2796,7 +2980,7 @@
         const {error}=await atiearnSupabase.auth.signOut();
         if(error) throw error;
         atiearnUser=null;atiearnProfile=null;atiearnRenderProfileAvatar(null);atiearnPoints=0;
-        atiearnCompleted=[];atiearnCheckins=[];atiearnLastMemberLoadAt=0;
+        atiearnCompleted=[];atiearnCheckins=[];atiearnLastMemberLoadAt=0;atiearnResetNotifications();
         closeAction();
         openRegisterPreview();
         switchAuthMode("login");
@@ -2809,39 +2993,12 @@
     }
 
     // Restore the four-method deposit modal UI.
-    // Payment submissions remain preview-only until a verified payment backend is connected.
+    // Deposit and package requests are submitted to Supabase payment_requests for admin review.
     function openPaymentMethods(type="deposit",packageKey=null,method=null) {
       return openPaymentMethodsUI(type,packageKey,method);
     }
     function submitDemoPaymentRequest() {
       return submitDemoPaymentRequestUI();
-    }
-
-    let atiearnNotifications = [];
-
-    async function atiearnShowNotifications() {
-      if(!atiearnRequireLogin()) return;
-      await atiearnLoadNotifications();
-      const unread=atiearnNotifications.filter(n=>!n.read_at);
-      const lines=atiearnNotifications.length
-        ? atiearnNotifications.map(n=>'<div class="profile-popup-card"><strong>'+atiearnEscapeHtml(n.title)+'</strong><small>'+atiearnEscapeHtml(n.body)+' · '+new Date(n.created_at).toLocaleString()+'</small></div>').join("")
-        : '<div class="popup-empty"><b>No notifications</b><small>আপনার account update এখানে দেখাবে।</small></div>';
-      document.getElementById("modalTitle").textContent="Notifications";
-      document.getElementById("modalBody").innerHTML=lines+(unread.length?'<button class="gbtn full" onclick="atiearnMarkNotificationsRead()">Mark all as read</button>':"");
-      document.getElementById("actionModal").classList.add("show");
-      atiearnUpdateScrollLock();
-    }
-
-    async function atiearnMarkNotificationsRead() {
-      const unread=atiearnNotifications.filter(n=>!n.read_at).map(n=>n.id);
-      if(!unread.length)return;
-      const now=new Date().toISOString();
-      const {error}=await atiearnSupabase.from("user_notifications").update({read_at:now}).in("id",unread).eq("user_id",atiearnUser.id);
-      if(error){showToast(error.message);return;}
-      atiearnNotifications=atiearnNotifications.map(n=>unread.includes(n.id)?{...n,read_at:now}:n);
-      const dot=document.querySelector(".top-actions .dot");
-      if(dot)dot.style.display="none";
-      atiearnShowNotifications();
     }
 
     async function atiearnResumeAuthAndData() {
@@ -2913,6 +3070,7 @@
             atiearnCheckins = [];
             atiearnMemberLoadPromise = null;
             atiearnLastMemberLoadAt = 0;
+            atiearnResetNotifications();
             if (previouslySignedIn && !atiearnManualLogoutInProgress) {
               window.setTimeout(() => atiearnShowLoginForExpiredSession(
                 "এই device বা অন্য কোনো session থেকে account sign out হয়েছে। আবার Login করুন—আপনার data database-এ আছে।"
@@ -2976,7 +3134,7 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
   
 /* ATIEARNBD ADMIN PANEL — Supabase RLS protected */
-const atiearnAdminState={tab:"overview",members:[],tasks:[],activity:[],support:[],loaded:false};
+const atiearnAdminState={tab:"overview",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
 function atiearnAdminEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function atiearnAdminSetStatus(message,isError=false){const el=document.getElementById("aaAdminStatus");if(el){el.textContent=message;el.style.color=isError?"#fda4af":"#81949e";}}
 function atiearnOpenAdminPanel(){
@@ -2989,7 +3147,7 @@ function atiearnOpenAdminPanel(){
 }
 function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAdminModal");if(!modal)return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");setTimeout(()=>{if(!modal.classList.contains("open"))modal.style.display="none";atiearnUpdateScrollLock();},300);atiearnUpdateScrollLock();}
 function atiearnAdminSwitchTab(tab){
- if(!["overview","members","tasks","activity","support"].includes(tab))return;
+ if(!["overview","members","tasks","activity","support","withdraw","payments"].includes(tab))return;
  atiearnAdminState.tab=tab;
  document.querySelectorAll("#atiearnAdminShell [data-aa-tab]").forEach(b=>b.classList.toggle("active",b.dataset.aaTab===tab));
  document.querySelectorAll("#atiearnAdminShell [data-aa-panel]").forEach(p=>p.classList.toggle("active",p.dataset.aaPanel===tab));
@@ -3000,13 +3158,15 @@ async function atiearnAdminRefresh(){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){atiearnAdminSetStatus("Admin authorization failed.",true);return;}
  atiearnAdminSetStatus("Refreshing live Supabase data…");
  try{
-  const [members,tasks,activity,support]=await Promise.all([
+  const [members,tasks,activity,support,payments]=await Promise.all([
    atiearnSupabase.from("profiles").select("id,full_name,mobile_number,created_at").order("created_at",{ascending:false}).limit(500),
    atiearnSupabase.from("tasks").select("code,title,description,category,points,is_active,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("activity_ledger").select("id,user_id,event_type,event_key,points,description,created_at").order("created_at",{ascending:false}).limit(200),
-   atiearnSupabase.from("support_tickets").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200)
+   atiearnSupabase.from("support_tickets").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200),
+   atiearnSupabase.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300)
   ]);
   for(const result of [members,tasks,activity,support])if(result.error)throw result.error;
+  atiearnAdminState.payments=payments.error?[]:(payments.data||[]);atiearnAdminState.paymentsError=payments.error?(payments.error.message||"payment_requests could not be loaded"):"";
   atiearnAdminState.members=members.data||[];atiearnAdminState.tasks=tasks.data||[];atiearnAdminState.activity=activity.data||[];atiearnAdminState.support=support.data||[];atiearnAdminState.loaded=true;
   const totalPoints=atiearnAdminState.activity.reduce((sum,row)=>sum+Number(row.points||0),0);
   document.getElementById("aaStatMembers").textContent=atiearnAdminState.members.length;
@@ -3031,7 +3191,8 @@ function atiearnAdminRenderOverview(){
 function atiearnAdminRenderCurrent(){
  const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase(),tab=atiearnAdminState.tab;
  if(tab==="overview"){atiearnAdminRenderOverview();return;}
- const map={members:"aaMembersList",tasks:"aaTasksList",activity:"aaActivityList",support:"aaSupportList"},el=document.getElementById(map[tab]);if(!el)return;
+ const map={members:"aaMembersList",tasks:"aaTasksList",activity:"aaActivityList",support:"aaSupportList",withdraw:"aaWithdrawList",payments:"aaPaymentsList"},el=document.getElementById(map[tab]);if(!el)return;
+ if(tab==="withdraw"||tab==="payments"){atiearnAdminRenderPayments(tab,el,q);return;}
  if(tab==="members"){
   const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><span class="aa-pill">MEMBER</span></article>').join(""):'<div class="aa-empty">No matching members found.</div>';
@@ -3045,6 +3206,82 @@ function atiearnAdminRenderCurrent(){
   const rows=atiearnAdminState.support.filter(x=>[x.subject,x.message,x.status,x.user_id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.subject)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.message)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(x.status)+'</div></div><select class="aa-action" aria-label="Ticket status" onchange="atiearnAdminSetTicketStatus(\''+atiearnAdminEscape(x.id)+'\',this.value)"><option value="open" '+(x.status==="open"?"selected":"")+'>OPEN</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>IN PROGRESS</option><option value="closed" '+(x.status==="closed"?"selected":"")+'>CLOSED</option></select></article>').join(""):'<div class="aa-empty">No support tickets found.</div>';
  }
+}
+function atiearnAdminTaka(v){return "৳ "+Number(v||0).toLocaleString("en-BD");}
+function atiearnAdminPaymentLabel(x){
+ const type=String(x.request_type||"").toLowerCase();
+ if(type==="withdraw")return "Withdraw request";
+ if(type==="package"){
+  const packs=typeof DEMO_SERVER_PACKAGES!=="undefined"?Object.values(DEMO_SERVER_PACKAGES):[];
+  const pack=packs.find(p=>p.price===Number(x.amount));
+  return pack?"Package · "+pack.name:"Package purchase";
+ }
+ return "Deposit";
+}
+function atiearnAdminPaymentRowHtml(x){
+ const member=atiearnAdminState.members.find(m=>m.id===x.user_id);
+ const isWithdraw=String(x.request_type||"").toLowerCase()==="withdraw";
+ const status=String(x.status||"pending").toLowerCase();
+ const account=String(x.account_number||x.sender_number||"");
+ const copyValue=account.replace(/[^0-9A-Za-z+\-]/g,"");
+ const idArg=atiearnAdminEscape(String(x.id)).replace(/'/g,"");
+ const actions=status==="pending"
+  ?'<div class="aa-row-actions"><button class="aa-action" onclick="atiearnAdminReviewPayment(\''+idArg+'\',\'approved\')">APPROVE</button><button class="aa-action warn" onclick="atiearnAdminReviewPayment(\''+idArg+'\',\'rejected\')">REJECT</button></div>'
+  :'<span class="aa-pill">'+atiearnAdminEscape(status.toUpperCase())+'</span>';
+ return '<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(atiearnAdminPaymentLabel(x))+' · '+atiearnAdminEscape(atiearnAdminTaka(x.amount))+'</div><div class="aa-row-meta">'
+  +'Member: '+atiearnAdminEscape(member?.full_name||"Unknown member")+(member?.mobile_number?' · '+atiearnAdminEscape(member.mobile_number):'')+'<br>User: '+atiearnAdminEscape(x.user_id)
+  +'<br>Method: '+atiearnAdminEscape(x.payment_method||"—")
+  +'<br>'+(isWithdraw?'Account: ':'Sender: ')+atiearnAdminEscape(account||"—")+(copyValue?' <button class="aa-action" type="button" style="padding:3px 8px" onclick="atiearnAdminCopy(\''+copyValue+'\')">COPY</button>':'')
+  +(x.trx_id?'<br>TrxID: '+atiearnAdminEscape(x.trx_id):'')
+  +'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(status)
+  +'</div></div>'+actions+'</article>';
+}
+function atiearnAdminRenderPayments(tab,el,q){
+ if(atiearnAdminState.paymentsError){el.innerHTML='<div class="aa-empty">Unable to load payment requests: '+atiearnAdminEscape(atiearnAdminState.paymentsError)+'</div>';return;}
+ const wantWithdraw=tab==="withdraw";
+ const rows=atiearnAdminState.payments.filter(x=>(String(x.request_type||"").toLowerCase()==="withdraw")===wantWithdraw).filter(x=>{
+  const member=atiearnAdminState.members.find(m=>m.id===x.user_id);
+  return [member?.full_name,member?.mobile_number,x.user_id,x.payment_method,x.account_number,x.sender_number,x.trx_id,x.status,x.request_type,x.amount].join(" ").toLowerCase().includes(q);
+ });
+ el.innerHTML=rows.length?rows.map(atiearnAdminPaymentRowHtml).join(""):'<div class="aa-empty">'+(wantWithdraw?"No withdraw requests found.":"No deposit or package requests found.")+'</div>';
+}
+async function atiearnAdminCopy(text){
+ try{await navigator.clipboard.writeText(String(text));showToast("Copied.");}
+ catch(_){showToast("Copy unavailable. Please copy manually.");}
+}
+function atiearnPaymentNotification(req,status){
+ const ok=status==="approved",amt=atiearnAdminTaka(req.amount),method=req.payment_method||"";
+ const type=String(req.request_type||"").toLowerCase();
+ if(type==="withdraw")return ok
+  ?{title:"Withdraw approved",body:"আপনার "+amt+" withdraw request approved হয়েছে ("+method+")।"}
+  :{title:"Withdraw rejected",body:"আপনার "+amt+" withdraw request reject করা হয়েছে। বিস্তারিত জানতে Support-এ যোগাযোগ করুন।"};
+ if(type==="package"){
+  const name=atiearnAdminPaymentLabel(req).replace("Package · ","");
+  return ok
+   ?{title:"Package approved",body:"আপনার "+name+" package ("+amt+") payment approved হয়েছে।"}
+   :{title:"Package rejected",body:"আপনার "+name+" package ("+amt+") payment reject করা হয়েছে। Sender number ও TrxID যাচাই করে আবার submit করুন।"};
+ }
+ return ok
+  ?{title:"Deposit approved",body:"আপনার "+amt+" deposit request approved হয়েছে ("+method+")।"}
+  :{title:"Deposit rejected",body:"আপনার "+amt+" deposit request reject করা হয়েছে। Sender number ও TrxID যাচাই করে আবার submit করুন।"};
+}
+async function atiearnAdminReviewPayment(id,status){
+ if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID||!["approved","rejected"].includes(status))return;
+ const req=atiearnAdminState.payments.find(p=>String(p.id)===String(id));
+ if(!req||String(req.status||"pending").toLowerCase()!=="pending"){showToast("এই request আগেই review করা হয়েছে।");return;}
+ if(!window.confirm((status==="approved"?"Approve":"Reject")+" "+atiearnAdminPaymentLabel(req)+" · "+atiearnAdminTaka(req.amount)+"?"))return;
+ atiearnAdminSetStatus("Updating request…");
+ try{
+  const {data,error}=await atiearnSupabase.from("payment_requests").update({status}).eq("id",req.id).or("status.eq.pending,status.is.null").select("id,status");
+  if(error)throw error;
+  if(!data||!data.length)throw new Error("Request was already updated or access was denied.");
+  atiearnAdminState.payments=atiearnAdminState.payments.map(p=>String(p.id)===String(id)?{...p,status}:p);
+  atiearnAdminRenderCurrent();
+  const note=atiearnPaymentNotification(req,status);
+  const {error:noteError}=await atiearnSupabase.from(ATIEARN_NOTIFICATIONS_TABLE).insert({user_id:req.user_id,title:note.title,body:note.body});
+  if(noteError){atiearnAdminSetStatus("Request "+status+", but the notification could not be sent: "+noteError.message,true);showToast("Status updated, notification failed: "+noteError.message);return;}
+  atiearnAdminSetStatus("Request "+status+" · member notified.");showToast("Request "+status+".");
+ }catch(error){atiearnAdminSetStatus("Request update failed: "+error.message,true);showToast("Request update failed: "+error.message);atiearnAdminRefresh();}
 }
 async function atiearnAdminToggleTask(code,active){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID)return;
@@ -3084,12 +3321,16 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
         <button class="aa-tab" data-aa-tab="tasks" onclick="atiearnAdminSwitchTab('tasks')">TASKS</button>
         <button class="aa-tab" data-aa-tab="activity" onclick="atiearnAdminSwitchTab('activity')">ACTIVITY</button>
         <button class="aa-tab" data-aa-tab="support" onclick="atiearnAdminSwitchTab('support')">SUPPORT</button>
+        <button class="aa-tab" data-aa-tab="withdraw" onclick="atiearnAdminSwitchTab('withdraw')">WITHDRAW</button>
+        <button class="aa-tab" data-aa-tab="payments" onclick="atiearnAdminSwitchTab('payments')">PAYMENTS</button>
       </nav><input id="aaAdminSearch" class="aa-search" type="search" placeholder="Search current section..." oninput="atiearnAdminRenderCurrent()"></div>
       <section class="aa-panel active" data-aa-panel="overview"><h4 class="aa-section-title">Platform snapshot</h4><p class="aa-muted">Live summary loaded from your ATIEARNBD Supabase database.</p><div class="aa-list" id="aaOverviewList"><div class="aa-empty">Loading dashboard data…</div></div></section>
       <section class="aa-panel" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
       <section class="aa-panel" data-aa-panel="tasks"><h4 class="aa-section-title">Task management</h4><p class="aa-muted">Review task details and turn published tasks on or off.</p><div class="aa-list" id="aaTasksList"><div class="aa-empty">Open this tab to load tasks.</div></div></section>
       <section class="aa-panel" data-aa-panel="activity"><h4 class="aa-section-title">Activity ledger</h4><p class="aa-muted">Recorded task and daily check-in points. This ledger is not a cash wallet.</p><div class="aa-list" id="aaActivityList"><div class="aa-empty">Open this tab to load activity.</div></div></section>
       <section class="aa-panel" data-aa-panel="support"><h4 class="aa-section-title">Support inbox</h4><p class="aa-muted">Review support tickets and update their status.</p><div class="aa-list" id="aaSupportList"><div class="aa-empty">Open this tab to load tickets.</div></div></section>
+      <section class="aa-panel" data-aa-panel="withdraw"><h4 class="aa-section-title">Withdraw requests</h4><p class="aa-muted">Review member withdrawals, copy the account number, and approve or reject pending entries. Members are notified automatically.</p><div class="aa-list" id="aaWithdrawList"><div class="aa-empty">Open this tab to load withdraw requests.</div></div></section>
+      <section class="aa-panel" data-aa-panel="payments"><h4 class="aa-section-title">Deposit &amp; package requests</h4><p class="aa-muted">Review deposit and package payments submitted with a sender number and TrxID. Members are notified automatically.</p><div class="aa-list" id="aaPaymentsList"><div class="aa-empty">Open this tab to load payment requests.</div></div></section>
       <div class="aa-status" id="aaAdminStatus" role="status">Connecting to Supabase…</div>
     </main>
     <footer class="aa-foot"><span>ATIEARNBD • ADMIN WORKSPACE</span><span>RLS PROTECTED · LIVE DATABASE</span></footer>
