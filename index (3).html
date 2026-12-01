@@ -943,7 +943,7 @@
         <div class="card activity-list" id="transactionRows">
           <div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-star"></i></span><span class="tx-copy"><b>Verified task reward</b><small>Waiting for account connection</small></span><b class="tx-amount">+৳ 0.00</b></div>
           <div class="tx-row" data-tx-type="payout"><span class="tx-icon pending"><i class="fa-solid fa-arrow-up"></i></span><span class="tx-copy"><b>Payout request</b><small>No payout request has been submitted</small></span><b class="tx-amount neutral">৳ 0.00</b></div>
-          <div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-calendar-check"></i></span><span class="tx-copy"><b>Activity check-in</b><small>Activity points only · Not cash balance</small></span><b class="tx-amount">+0 pts</b></div>
+          <div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-calendar-check"></i></span><span class="tx-copy"><b>Activity check-in</b><small>Activity points only · Not cash balance</small></span><b class="tx-amount">+0 BDT</b></div>
         </div>
         <div class="dash-note" style="margin-top:13px">No deposit is required to view tasks or track verified rewards. Payment processing will only be added after a compliant payout setup is ready.</div>
         <div class="foot-note">Wallet data will appear after secure account and payment services are connected.</div>
@@ -1082,7 +1082,7 @@
         <div class="profile-mini-stats">
           <div><small>TASKS DONE</small><b id="profileTasksDone">0</b></div>
           <div><small>CHECK-IN STREAK</small><b id="profileStreak">0 days</b></div>
-          <div><small>REWARD POINTS</small><b id="profileRewardPoints">0 pts</b></div>
+          <div><small>REWARD POINTS</small><b id="profileRewardPoints">0 BDT</b></div>
         </div>
 
         <button type="button" class="admin-panel-entry" id="adminPanelEntry" onclick="openAdminPanelEntry()" aria-hidden="true">
@@ -2534,7 +2534,7 @@
         taskProgressText: Math.round(Math.min(4,done)/4*100) + "%",
         homeProgressLabel: Math.min(4,done) + " of 4 completed",
         profilePoints: atiearnPoints,
-        profileRewardPoints: atiearnPoints + " pts",
+        profileRewardPoints: atiearnPoints + " BDT",
         profileTasksDone: Math.min(4,done),
         profileStreak: streak + " days"
       };
@@ -2555,9 +2555,9 @@
       const daily=document.getElementById("taskBtnDaily");
       if(daily){daily.disabled=atiearnCheckins.includes(today);daily.textContent=daily.disabled?"CHECKED IN":"CHECK IN";}
       const balance=document.querySelector(".dash-balance");
-      if(balance)balance.textContent=atiearnPoints.toLocaleString("en-BD")+" pts";
+      if(balance)balance.textContent=atiearnPoints.toLocaleString("en-BD")+" BDT";
       const walletBalance=document.querySelector(".balance-amount");
-      if(walletBalance)walletBalance.textContent=atiearnPoints.toLocaleString("en-BD")+" pts";
+      if(walletBalance)walletBalance.textContent=atiearnPoints.toLocaleString("en-BD")+" BDT";
       const walletTag=document.querySelector(".live-tag");
       if(walletTag)walletTag.textContent="ACTIVITY POINTS";
       const walletFoot=document.querySelector(".balance-foot");
@@ -2632,7 +2632,7 @@
       host.innerHTML=rows.map(row=>{
         const date=new Date(row.created_at).toLocaleString();
         const title=String(row.description||"Activity");
-        return '<div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-star"></i></span><span class="tx-copy"><b>'+atiearnEscapeHtml(title)+'</b><small>'+date+'</small></span><b class="tx-amount">+'+Number(row.points)+' pts</b></div>';
+        return '<div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-star"></i></span><span class="tx-copy"><b>'+atiearnEscapeHtml(title)+'</b><small>'+date+'</small></span><b class="tx-amount">+'+Number(row.points)+' BDT</b></div>';
       }).join("");
     }
 
@@ -3288,7 +3288,7 @@ function atiearnAdminRenderOverview(){
   '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Member records</div><div class="aa-row-meta">Profiles available in the database</div></div><span class="aa-pill">'+atiearnAdminState.members.length+' MEMBERS</span></div>',
   '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Published tasks</div><div class="aa-row-meta">Active tasks visible to members</div></div><span class="aa-pill">'+atiearnAdminState.tasks.filter(t=>t.is_active).length+' ACTIVE</span></div>',
   '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Support queue</div><div class="aa-row-meta">New open tickets awaiting review</div></div><span class="aa-pill">'+open+' OPEN</span></div>',
-  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Recent activity</div><div class="aa-row-meta">'+(recent.length?recent.map(x=>atiearnAdminEscape(x.description||x.event_type)+" · "+Number(x.points||0)+" pts").join("<br>"):"No activity recorded yet")+'</div></div><span class="aa-pill">LIVE LEDGER</span></div>'
+  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Recent activity</div><div class="aa-row-meta">'+(recent.length?recent.map(x=>atiearnAdminEscape(x.description||x.event_type)+" · "+Number(x.points||0)+" BDT").join("<br>"):"No activity recorded yet")+'</div></div><span class="aa-pill">LIVE LEDGER</span></div>'
  ].join("");
 }
 function atiearnAdminRenderCurrent(){
@@ -3301,10 +3301,10 @@ function atiearnAdminRenderCurrent(){
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><span class="aa-pill">MEMBER</span></article>').join(""):'<div class="aa-empty">No matching members found.</div>';
  }else if(tab==="tasks"){
   const rows=atiearnAdminState.tasks.filter(x=>[x.title,x.description,x.code,x.category].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.title)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.code)+' · '+atiearnAdminEscape(x.category)+' · '+Number(x.points)+' pts<br>'+atiearnAdminEscape(x.description||"")+'</div></div><button class="aa-action '+(x.is_active?"warn":"")+'" onclick="atiearnAdminToggleTask(\''+atiearnAdminEscape(x.code)+'\','+(!x.is_active)+')">'+(x.is_active?"PAUSE TASK":"ACTIVATE")+'</button></article>').join(""):'<div class="aa-empty">No tasks found.</div>';
+  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.title)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.code)+' · '+atiearnAdminEscape(x.category)+' · '+Number(x.points)+' BDT<br>'+atiearnAdminEscape(x.description||"")+'</div></div><button class="aa-action '+(x.is_active?"warn":"")+'" onclick="atiearnAdminToggleTask(\''+atiearnAdminEscape(x.code)+'\','+(!x.is_active)+')">'+(x.is_active?"PAUSE TASK":"ACTIVATE")+'</button></article>').join(""):'<div class="aa-empty">No tasks found.</div>';
  }else if(tab==="activity"){
   const rows=atiearnAdminState.activity.filter(x=>[x.description,x.event_type,x.event_key,x.user_id].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.description||x.event_type)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.event_type)+' · '+atiearnAdminEscape(x.event_key)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+'</div></div><span class="aa-pill">+'+Number(x.points)+' PTS</span></article>').join(""):'<div class="aa-empty">No activity records found.</div>';
+  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.description||x.event_type)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.event_type)+' · '+atiearnAdminEscape(x.event_key)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+'</div></div><span class="aa-pill">+'+Number(x.points)+' BDT</span></article>').join(""):'<div class="aa-empty">No activity records found.</div>';
  }else if(tab==="support"){
   const rows=atiearnAdminState.support.filter(x=>[x.subject,x.message,x.status,x.user_id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.subject)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.message)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(x.status)+'</div></div><select class="aa-action" aria-label="Ticket status" onchange="atiearnAdminSetTicketStatus(\''+atiearnAdminEscape(x.id)+'\',this.value)"><option value="open" '+(x.status==="open"?"selected":"")+'>OPEN</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>IN PROGRESS</option><option value="closed" '+(x.status==="closed"?"selected":"")+'>CLOSED</option></select></article>').join(""):'<div class="aa-empty">No support tickets found.</div>';
