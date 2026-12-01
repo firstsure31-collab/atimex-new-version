@@ -2633,7 +2633,7 @@
     }
 
     /* ===== Notifications · Supabase Realtime ===== */
-    const ATIEARN_NOTIFICATIONS_TABLE = "notifications"; // change to "user_notifications" if that is the table name in your project
+    const ATIEARN_NOTIFICATIONS_TABLE = "user_notifications"; // existing notifications table (id, user_id, title, body, created_at, read_at)
     let atiearnNotifications = [];
     let atiearnNotificationsChannel = null;
     let atiearnNotificationsChannelUser = null;
