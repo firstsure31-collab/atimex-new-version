@@ -648,6 +648,9 @@
     .profile-popup-stat{padding:12px;border:1px solid #e9ecf0;border-radius:13px;background:#fff}
     .profile-popup-stat small{display:block;color:#969ca4;font-size:7px;font-weight:900;letter-spacing:.6px}
     .profile-popup-stat b{display:block;margin-top:5px;color:#154094;font:900 16px 'Plus Jakarta Sans',sans-serif}
+    .wd-option{width:100%;text-align:left;cursor:pointer;font-family:inherit;transition:border-color .18s,background .18s,box-shadow .18s}
+    .wd-option:active{transform:scale(.98)}
+    .wd-option.selected{border-color:#144096;background:#eaf0f9;box-shadow:0 0 0 2px rgba(20,64,150,.12)}
     .profile-popup-list{display:grid;gap:8px}
     .profile-popup-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #edeff2;border-radius:12px;background:#fff}
     .profile-popup-row i{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;color:#144096;background:#e8eef8}
@@ -831,19 +834,6 @@
 @media(max-width:760px){#atiearnAdminModal{padding:0}#atiearnAdminShell{height:100dvh;border-radius:0;border-left:0;border-right:0}#atiearnAdminShell .aa-head{padding:13px 14px}#atiearnAdminShell .aa-scroll{padding:15px}#atiearnAdminShell .aa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#atiearnAdminShell .aa-stat{padding:13px}#atiearnAdminShell .aa-stat-value{font-size:25px}#atiearnAdminShell .aa-welcome{align-items:flex-start;flex-direction:column}#atiearnAdminShell .aa-toolbar{align-items:stretch;flex-direction:column}#atiearnAdminShell .aa-search{width:100%}#atiearnAdminShell .aa-tabs{width:100%}#atiearnAdminShell .aa-tab{padding:9px 11px}#atiearnAdminShell .aa-row{align-items:flex-start}#atiearnAdminShell .aa-foot{padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){#atiearnAdminModal,#atiearnAdminShell,#atiearnAdminShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
-
-    /* Admin readability and member moderation */
-    #atiearnAdminShell .aa-row-title{font-size:14px;line-height:1.45}
-    #atiearnAdminShell .aa-row-meta{font-size:11px;line-height:1.8}
-    #atiearnAdminShell .aa-action{font-size:10px;padding:9px 11px}
-    #atiearnAdminShell .aa-section-title{font-size:16px}
-    #atiearnAdminShell .aa-member-search{display:block;width:100%;max-width:none;margin-top:14px;padding:13px 14px;font-size:12px;border-color:rgba(83,220,169,.22)}
-    #atiearnAdminShell .aa-member-row{align-items:center;flex-wrap:wrap}
-    #atiearnAdminShell .aa-member-row .aa-row-main{flex:1 1 240px}
-    #atiearnAdminShell .aa-member-row .aa-row-actions{flex:0 1 auto;gap:8px}
-    #atiearnAdminShell .aa-member-email{color:#d9f5e9;font-weight:800;overflow-wrap:anywhere}
-    #atiearnAdminShell .aa-pill-banned{border-color:rgba(251,113,133,.3);color:#fda4af;background:rgba(244,63,94,.11)}
-    #atiearnAdminShell .aa-copy-email{border-color:rgba(96,165,250,.28);color:#bfdbfe;background:rgba(59,130,246,.1)}
 </style>
 </head>
 <body>
@@ -929,7 +919,7 @@
           <div class="balance-amount">৳ 0.00</div>
           <div class="balance-foot">Live payment and wallet services are not connected yet</div>
           <div class="wallet-actions">
-            <button class="gbtn" onclick="openAction('Payout information','A payout can only be requested for a balance that has been genuinely earned, verified and made available. The live payout service is not connected yet.')"><i class="fa-solid fa-arrow-up-right-from-square"></i> Payout info</button>
+            <button class="gbtn" onclick="atiearnOpenWithdrawPopup()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
             <button class="gbtn soft" onclick="filterTransactions('all')"><i class="fa-solid fa-clock-rotate-left"></i> Activity</button>
           </div>
         </div>
@@ -956,8 +946,6 @@
 
       <!-- TASKS -->
       <section id="tabTasks" class="page">
-        <div hidden aria-hidden="true" id="taskTabLegacyContent">
-
         <div class="eyebrow">ACTIVITY & PROGRESS</div><h1 class="page-title">Tasks</h1><p class="page-subtitle">Track activities and the points attached to each task.</p>
         <div class="card task-summary" style="margin-top:16px">
           <div><div class="eyebrow">YOUR PROGRESS</div><div style="font:900 23px 'Plus Jakarta Sans';margin-top:5px;color:#1c3156"><span id="taskDoneCount">0</span> <span style="color:#9299a3;font-size:12px">/ 4 tasks</span></div><div style="font-size:8px;color:#8a919c;margin-top:5px">Activity points are indicators only, not cash earnings.</div></div>
@@ -990,8 +978,6 @@
         </div>
         <div class="dash-note" style="margin-top:14px">Task progress is currently stored only in this browser. It does not create cash earnings or submit activity to the server.</div>
         <div class="foot-note">Task progress is saved only in this browser until account sync is connected.</div>
-      
-        </div>
       </section>
 
       <!-- SERVER HUB -->
@@ -2317,13 +2303,8 @@
           showToast("Login হয়েছে, কিন্তু profile data load হয়নি: " + (loadError.message || "Please refresh."));
         }
       } catch (error) {
-        const isBanned = error?.code === "user_banned" || /user is banned|banned/i.test(error?.message || "");
         const isUnconfirmed = error?.code === "email_not_confirmed" || /email not confirmed/i.test(error?.message || "");
-        if (isBanned) {
-          const bannedMessage = "আপনার account টি ban করা হয়েছে। Admin-এর সাথে যোগাযোগ করুন।";
-          atiearnSetAuthNotice(bannedMessage, "error");
-          showToast(bannedMessage);
-        } else if (isUnconfirmed) {
+        if (isUnconfirmed) {
           atiearnSetAuthNotice(
             "এই account-এর email এখনো verify হয়নি। Inbox/Spam থেকে confirmation link খুলুন, অথবা নতুন link পাঠাতে নিচের button চাপুন।",
             "warning"
@@ -2790,6 +2771,99 @@
       atiearnRenderNotifications();
     }
 
+    /* ===== Withdraw (fixed amount plans) ===== */
+    const ATIEARN_WITHDRAW_OPTIONS = [
+      {amount:50,fee:5},{amount:100,fee:5},{amount:200,fee:10},{amount:300,fee:15},{amount:500,fee:20},
+      {amount:1000,fee:40},{amount:1550,fee:60},{amount:2000,fee:100},{amount:3000,fee:250},{amount:4400,fee:330}
+    ];
+    let atiearnWithdrawSelected = null;
+    let atiearnWithdrawSubmitting = false;
+
+    function atiearnOpenWithdrawPopup() {
+      if(!atiearnRequireLogin()) return;
+      atiearnWithdrawSelected = null;
+      const cards = ATIEARN_WITHDRAW_OPTIONS.map((o,i)=>
+        '<button type="button" class="profile-popup-stat wd-option" id="wdOpt'+i+'" onclick="atiearnSelectWithdrawAmount('+i+')"><small>WITHDRAW</small><b>'+atiearnFormatTaka(o.amount)+'</b><small style="margin-top:4px">Fee '+atiearnFormatTaka(o.fee)+' · Total '+atiearnFormatTaka(o.amount+o.fee)+'</small></button>'
+      ).join("");
+      document.getElementById("modalTitle").textContent = "Withdraw";
+      document.getElementById("modalBody").innerHTML =
+        '<p>একটি amount বেছে নিন। প্রতিটি amount-এর সঙ্গে fee ও মোট টাকা দেখানো আছে।</p>' +
+        '<div class="profile-popup-stats">'+cards+'</div>' +
+        '<label for="wdMethod" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin-top:6px">PAYMENT METHOD</label>' +
+        '<select id="wdMethod" class="popup-select"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Upay">Upay</option></select>' +
+        '<label for="wdAccount" style="display:block;font-size:8px;font-weight:900;color:#8a909a">ACCOUNT NUMBER</label>' +
+        '<input id="wdAccount" class="popup-select" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="off">' +
+        '<div id="wdSummary" class="popup-note">কোনো amount নির্বাচন করা হয়নি।</div>' +
+        '<button type="button" class="gbtn full" id="wdSubmit" style="margin-top:12px;opacity:.55" onclick="atiearnSubmitWithdraw()" disabled><i class="fa-solid fa-paper-plane"></i> SEND WITHDRAW REQUEST</button>';
+      document.getElementById("actionModal").classList.add("show");
+      atiearnUpdateScrollLock();
+    }
+
+    function atiearnSelectWithdrawAmount(index) {
+      const option = ATIEARN_WITHDRAW_OPTIONS[index];
+      if(!option) return;
+      atiearnWithdrawSelected = index;
+      ATIEARN_WITHDRAW_OPTIONS.forEach((_,i)=>document.getElementById("wdOpt"+i)?.classList.toggle("selected", i===index));
+      const summary = document.getElementById("wdSummary");
+      if(summary) summary.textContent = "আপনি পাবেন "+atiearnFormatTaka(option.amount)+" · Fee "+atiearnFormatTaka(option.fee)+" · মোট "+atiearnFormatTaka(option.amount+option.fee);
+      const button = document.getElementById("wdSubmit");
+      if(button){button.disabled=false;button.style.opacity="";}
+    }
+
+    async function atiearnSubmitWithdraw() {
+      if(atiearnWithdrawSubmitting) return;
+      if(!atiearnRequireLogin()) return;
+      const option = ATIEARN_WITHDRAW_OPTIONS[atiearnWithdrawSelected];
+      if(!option){showToast("আগে একটি withdraw amount বেছে নিন।");return;}
+      const method = document.getElementById("wdMethod")?.value || "";
+      const account = (document.getElementById("wdAccount")?.value || "").replace(/\s+/g,"");
+      if(!["bKash","Nagad","Rocket","Upay"].includes(method)){showToast("Payment method বেছে নিন।");return;}
+      if(!/^01[3-9][0-9]{8}$/.test(account)){showToast("সঠিক ১১ ডিজিটের account number লিখুন।");return;}
+      const button = document.getElementById("wdSubmit");
+      atiearnWithdrawSubmitting = true;
+      if(button){button.disabled=true;button.style.opacity=".55";}
+      try {
+        const {error} = await atiearnSupabase.from("payment_requests").insert({
+          user_id:atiearnUser.id,
+          request_type:"withdraw",
+          payment_method:method,
+          amount:option.amount,
+          fee:option.fee,
+          sender_number:account,
+          status:"pending"
+        });
+        if(error) throw error;
+        closeAction();
+        showToast("Withdraw request পাঠানো হয়েছে · Admin review করবেন।");
+      } catch(error) {
+        const message = error && error.code==="23505" ? "আপনার একটি withdraw request আগে থেকেই pending আছে।"
+          : error && error.code==="23514" ? "এই withdraw amount বৈধ নয়।"
+          : (error && error.message) || "Withdraw request পাঠানো যায়নি।";
+        showToast(message);
+        if(button){button.disabled=false;button.style.opacity="";}
+      } finally {
+        atiearnWithdrawSubmitting = false;
+      }
+    }
+
+    async function atiearnShowWithdrawRecords() {
+      if(!atiearnRequireLogin()) return;
+      document.getElementById("modalTitle").textContent = "Withdraw Records";
+      document.getElementById("modalBody").innerHTML = '<div class="popup-empty"><b>Loading…</b></div>';
+      document.getElementById("actionModal").classList.add("show");
+      atiearnUpdateScrollLock();
+      const {data,error} = await atiearnSupabase.from("payment_requests")
+        .select("id,amount,fee,payment_method,sender_number,status,created_at")
+        .eq("user_id",atiearnUser.id).eq("request_type","withdraw")
+        .order("created_at",{ascending:false}).limit(50);
+      if(error){document.getElementById("modalBody").innerHTML='<div class="popup-empty"><b>Records load হয়নি</b><small>'+atiearnEscapeHtml(error.message)+'</small></div>';return;}
+      document.getElementById("modalBody").innerHTML = (data&&data.length)
+        ? '<div class="profile-popup-list">'+data.map(r=>
+            '<div class="profile-popup-row"><i class="fa-solid fa-arrow-up"></i><span><b>'+atiearnFormatTaka(r.amount)+' + '+atiearnFormatTaka(r.fee)+' fee = '+atiearnFormatTaka(Number(r.amount)+Number(r.fee))+'</b><small>'+atiearnEscapeHtml(r.payment_method)+' · '+atiearnEscapeHtml(r.sender_number)+' · '+atiearnEscapeHtml(String(r.status).toUpperCase())+' · '+new Date(r.created_at).toLocaleString()+'</small></span></div>'
+          ).join("")+'</div>'
+        : '<div class="popup-empty"><i class="fa-solid fa-clock-rotate-left"></i><b>No withdrawal records</b><small>এখনো কোনো withdraw request পাঠানো হয়নি।</small></div>';
+    }
+
     let atiearnDeferredInstallPrompt = null;
 
     window.addEventListener("beforeinstallprompt", (event) => {
@@ -2923,6 +2997,7 @@
         atiearnUpdateScrollLock();
         return;
       }
+      if(key==="withdrawals") { atiearnShowWithdrawRecords(); return; }
       if(key==="wallet" || key==="withdrawals" || key==="salary") {
         openAction(key==="wallet"?"Activity Points":key==="withdrawals"?"Withdraw Records":"Fixed Salary",
           "এই prototype-এ real money wallet, deposit, salary বা cash withdrawal service চালু নেই। Activity points শুধু progress tracking-এর জন্য।");
@@ -3156,7 +3231,7 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
   
 /* ATIEARNBD ADMIN PANEL — Supabase RLS protected */
-const atiearnAdminState={tab:"payments",members:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
+const atiearnAdminState={tab:"overview",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
 function atiearnAdminEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function atiearnAdminSetStatus(message,isError=false){const el=document.getElementById("aaAdminStatus");if(el){el.textContent=message;el.style.color=isError?"#fda4af":"#81949e";}}
 function atiearnOpenAdminPanel(){
@@ -3169,7 +3244,7 @@ function atiearnOpenAdminPanel(){
 }
 function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAdminModal");if(!modal)return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");setTimeout(()=>{if(!modal.classList.contains("open"))modal.style.display="none";atiearnUpdateScrollLock();},300);atiearnUpdateScrollLock();}
 function atiearnAdminSwitchTab(tab){
- if(!["payments","withdraw","members","activity","support","ban-members"].includes(tab))return;
+ if(!["overview","members","tasks","activity","support","withdraw","payments"].includes(tab))return;
  atiearnAdminState.tab=tab;
  document.querySelectorAll("#atiearnAdminShell [data-aa-tab]").forEach(b=>b.classList.toggle("active",b.dataset.aaTab===tab));
  document.querySelectorAll("#atiearnAdminShell [data-aa-panel]").forEach(p=>p.classList.toggle("active",p.dataset.aaPanel===tab));
@@ -3180,96 +3255,53 @@ async function atiearnAdminRefresh(){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){atiearnAdminSetStatus("Admin authorization failed.",true);return;}
  atiearnAdminSetStatus("Refreshing live Supabase data…");
  try{
-  const [memberResponse,activity,support,payments]=await Promise.all([
-   atiearnSupabase.functions.invoke("admin-manage-members",{body:{action:"list"}}),
+  const [members,tasks,activity,support,payments]=await Promise.all([
+   atiearnSupabase.from("profiles").select("id,full_name,mobile_number,created_at").order("created_at",{ascending:false}).limit(500),
+   atiearnSupabase.from("tasks").select("code,title,description,category,points,is_active,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("activity_ledger").select("id,user_id,event_type,event_key,points,description,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("support_tickets").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300)
   ]);
-  if(memberResponse.error)throw memberResponse.error;
-  if(!memberResponse.data||memberResponse.data.ok!==true||!Array.isArray(memberResponse.data.users)){
-   throw new Error(memberResponse.data?.error||"Could not load Auth member list.");
-  }
-  for(const result of [activity,support])if(result.error)throw result.error;
-  atiearnAdminState.members=memberResponse.data.users||[];
-  atiearnAdminState.activity=activity.data||[];
-  atiearnAdminState.support=support.data||[];
-  atiearnAdminState.payments=payments.error?[]:(payments.data||[]);
-  atiearnAdminState.paymentsError=payments.error?(payments.error.message||"payment_requests could not be loaded"):"";
-  atiearnAdminState.loaded=true;
-  const bannedCount=atiearnAdminState.members.filter(member=>member.is_banned).length;
-  document.getElementById("aaStatMembers").textContent=atiearnAdminState.members.length.toLocaleString();
-  document.getElementById("aaStatActiveMembers").textContent=(atiearnAdminState.members.length-bannedCount).toLocaleString();
-  document.getElementById("aaStatBanned").textContent=bannedCount.toLocaleString();
-  document.getElementById("aaStatSupport").textContent=atiearnAdminState.support.filter(t=>t.status==="open"||t.status==="in_progress").length.toLocaleString();
-  atiearnAdminRenderCurrent();
+  for(const result of [members,tasks,activity,support])if(result.error)throw result.error;
+  atiearnAdminState.payments=payments.error?[]:(payments.data||[]);atiearnAdminState.paymentsError=payments.error?(payments.error.message||"payment_requests could not be loaded"):"";
+  atiearnAdminState.members=members.data||[];atiearnAdminState.tasks=tasks.data||[];atiearnAdminState.activity=activity.data||[];atiearnAdminState.support=support.data||[];atiearnAdminState.loaded=true;
+  const totalPoints=atiearnAdminState.activity.reduce((sum,row)=>sum+Number(row.points||0),0);
+  document.getElementById("aaStatMembers").textContent=atiearnAdminState.members.length;
+  document.getElementById("aaStatTasks").textContent=atiearnAdminState.tasks.filter(t=>t.is_active).length;
+  document.getElementById("aaStatPoints").textContent=totalPoints.toLocaleString();
+  document.getElementById("aaStatSupport").textContent=atiearnAdminState.support.filter(t=>t.status==="open"||t.status==="in_progress").length;
+  atiearnAdminRenderCurrent();atiearnAdminRenderOverview();
   atiearnAdminSetStatus("Database synced • "+new Date().toLocaleTimeString());
- }catch(error){
-  console.error("ATIEARNBD admin database load failed:",error);
-  atiearnAdminSetStatus("Database error: "+(error.message||"Unable to load data"),true);
-  showToast("Admin database load failed: "+(error.message||"Supabase error"));
- }
+ }catch(error){console.error("ATIEARNBD admin database load failed:",error);atiearnAdminSetStatus("Database error: "+(error.message||"Unable to load data"),true);showToast("Admin database load failed: "+(error.message||"Supabase error"));}
+}
+function atiearnAdminRenderOverview(){
+ const el=document.getElementById("aaOverviewList");if(!el)return;
+ const open=atiearnAdminState.support.filter(t=>t.status==="open").length;
+ const recent=atiearnAdminState.activity.slice(0,4);
+ el.innerHTML=[
+  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Member records</div><div class="aa-row-meta">Profiles available in the database</div></div><span class="aa-pill">'+atiearnAdminState.members.length+' MEMBERS</span></div>',
+  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Published tasks</div><div class="aa-row-meta">Active tasks visible to members</div></div><span class="aa-pill">'+atiearnAdminState.tasks.filter(t=>t.is_active).length+' ACTIVE</span></div>',
+  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Support queue</div><div class="aa-row-meta">New open tickets awaiting review</div></div><span class="aa-pill">'+open+' OPEN</span></div>',
+  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Recent activity</div><div class="aa-row-meta">'+(recent.length?recent.map(x=>atiearnAdminEscape(x.description||x.event_type)+" · "+Number(x.points||0)+" pts").join("<br>"):"No activity recorded yet")+'</div></div><span class="aa-pill">LIVE LEDGER</span></div>'
+ ].join("");
 }
 function atiearnAdminRenderCurrent(){
  const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase(),tab=atiearnAdminState.tab;
- const map={members:"aaMembersList",activity:"aaActivityList",support:"aaSupportList",withdraw:"aaWithdrawList",payments:"aaPaymentsList"};
- if(tab==="ban-members"){atiearnAdminRenderBanMembers(q);return;}
- const el=document.getElementById(map[tab]);if(!el)return;
+ if(tab==="overview"){atiearnAdminRenderOverview();return;}
+ const map={members:"aaMembersList",tasks:"aaTasksList",activity:"aaActivityList",support:"aaSupportList",withdraw:"aaWithdrawList",payments:"aaPaymentsList"},el=document.getElementById(map[tab]);if(!el)return;
  if(tab==="withdraw"||tab==="payments"){atiearnAdminRenderPayments(tab,el,q);return;}
  if(tab==="members"){
-  const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.email,x.mobile_number,x.id].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.email||"No email")+'<br>'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><span class="aa-pill">'+(x.is_banned?"BANNED":"MEMBER")+'</span></article>').join(""):'<div class="aa-empty">No matching members found.</div>';
+  const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.id].join(" ").toLowerCase().includes(q));
+  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><span class="aa-pill">MEMBER</span></article>').join(""):'<div class="aa-empty">No matching members found.</div>';
+ }else if(tab==="tasks"){
+  const rows=atiearnAdminState.tasks.filter(x=>[x.title,x.description,x.code,x.category].join(" ").toLowerCase().includes(q));
+  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.title)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.code)+' · '+atiearnAdminEscape(x.category)+' · '+Number(x.points)+' pts<br>'+atiearnAdminEscape(x.description||"")+'</div></div><button class="aa-action '+(x.is_active?"warn":"")+'" onclick="atiearnAdminToggleTask(\''+atiearnAdminEscape(x.code)+'\','+(!x.is_active)+')">'+(x.is_active?"PAUSE TASK":"ACTIVATE")+'</button></article>').join(""):'<div class="aa-empty">No tasks found.</div>';
  }else if(tab==="activity"){
   const rows=atiearnAdminState.activity.filter(x=>[x.description,x.event_type,x.event_key,x.user_id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.description||x.event_type)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.event_type)+' · '+atiearnAdminEscape(x.event_key)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+'</div></div><span class="aa-pill">+'+Number(x.points)+' PTS</span></article>').join(""):'<div class="aa-empty">No activity records found.</div>';
  }else if(tab==="support"){
   const rows=atiearnAdminState.support.filter(x=>[x.subject,x.message,x.status,x.user_id].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.subject)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.message)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(x.status)+'</div></div><select class="aa-action" aria-label="Ticket status" onchange="atiearnAdminSetTicketStatus(\\''+atiearnAdminEscape(x.id)+'\\',this.value)"><option value="open" '+(x.status==="open"?"selected":"")+' >OPEN</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+' >IN PROGRESS</option><option value="closed" '+(x.status==="closed"?"selected":"")+' >CLOSED</option></select></article>').join(""):'<div class="aa-empty">No support tickets found.</div>';
- }
-}
-function atiearnAdminRenderBanMembers(globalQuery=""){
- const el=document.getElementById("aaBanMembersList");if(!el)return;
- const ownQuery=(document.getElementById("aaBanMemberSearch")?.value||"").trim().toLowerCase();
- const q=[ownQuery,globalQuery].filter(Boolean).join(" ");
- const rows=atiearnAdminState.members.filter(member=>
-  [member.email,member.full_name,member.mobile_number,member.id].join(" ").toLowerCase().includes(q)
- );
- el.innerHTML=rows.length?rows.map(member=>{
-  const id=atiearnAdminEscape(member.id);
-  const email=String(member.email||"");
-  const protectedAdmin=member.is_admin||member.id===ATIEARNBD_ADMIN_UID;
-  const banned=Boolean(member.is_banned);
-  const status=banned?'<span class="aa-pill aa-pill-banned">BANNED</span>':'<span class="aa-pill">ACTIVE</span>';
-  const copy=email?'<button class="aa-action aa-copy-email" type="button" data-copy-email="'+atiearnAdminEscape(email)+'">COPY EMAIL</button>':'<button class="aa-action" type="button" disabled>NO EMAIL</button>';
-  const action=protectedAdmin?'<button class="aa-action" type="button" disabled>ADMIN PROTECTED</button>':'<button class="aa-action '+(banned?"":"warn")+'" type="button" data-ban-user="'+id+'" data-ban-action="'+(banned?"unban":"ban")+'">'+(banned?"UNBAN MEMBER":"BAN MEMBER")+'</button>';
-  return '<article class="aa-row aa-member-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(member.full_name||"Member")+' · '+status+'</div><div class="aa-row-meta"><span class="aa-member-email">'+atiearnAdminEscape(email||"No email address")+'</span><br>'+atiearnAdminEscape(member.mobile_number||"No mobile number")+'<br>Joined '+(member.created_at?new Date(member.created_at).toLocaleDateString():"—")+'<br>UID: '+id+'</div></div><div class="aa-row-actions">'+copy+action+'</div></article>';
- }).join(""):'<div class="aa-empty">No members match this search.</div>';
- el.querySelectorAll("[data-copy-email]").forEach(button=>button.addEventListener("click",()=>atiearnAdminCopy(button.dataset.copyEmail||"")));
- el.querySelectorAll("[data-ban-user]").forEach(button=>button.addEventListener("click",()=>atiearnAdminSetMemberBan(button.dataset.banUser,button.dataset.banAction)));
-}
-async function atiearnAdminSetMemberBan(userId,action){
- if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID)return;
- if(!["ban","unban"].includes(action))return;
- if(userId===ATIEARNBD_ADMIN_UID){showToast("Admin account is protected.");return;}
- const member=atiearnAdminState.members.find(item=>item.id===userId);
- if(!member){showToast("Member not found. Refresh the list.");return;}
- const verb=action==="ban"?"Ban":"Unban";
- const target=member.email||member.full_name||userId;
- if(!window.confirm(verb+" this member?\\n"+target))return;
- atiearnAdminSetStatus(verb+"ning member…");
- try{
-  const {data,error}=await atiearnSupabase.functions.invoke("admin-manage-members",{body:{action,user_id:userId}});
-  if(error){
-   let message=error.message||"Member access update failed.";
-   try{const body=await error.context?.json?.();if(body?.error)message=body.error;}catch(_){}
-   throw new Error(message);
-  }
-  if(!data?.ok)throw new Error(data?.error||"Member access update failed.");
-  showToast(action==="ban"?"Account banned.":"Account unbanned.");
-  await atiearnAdminRefresh();
- }catch(error){
-  atiearnAdminSetStatus("Member access update failed: "+(error.message||"Unknown error"),true);
-  showToast(error.message||"Member access update failed.");
+  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.subject)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.message)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(x.status)+'</div></div><select class="aa-action" aria-label="Ticket status" onchange="atiearnAdminSetTicketStatus(\''+atiearnAdminEscape(x.id)+'\',this.value)"><option value="open" '+(x.status==="open"?"selected":"")+'>OPEN</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>IN PROGRESS</option><option value="closed" '+(x.status==="closed"?"selected":"")+'>CLOSED</option></select></article>').join(""):'<div class="aa-empty">No support tickets found.</div>';
  }
 }
 function atiearnAdminTaka(v){return "৳ "+Number(v||0).toLocaleString("en-BD");}
@@ -3297,6 +3329,7 @@ function atiearnAdminPaymentRowHtml(x){
   +'Member: '+atiearnAdminEscape(member?.full_name||"Unknown member")+(member?.mobile_number?' · '+atiearnAdminEscape(member.mobile_number):'')+'<br>User: '+atiearnAdminEscape(x.user_id)
   +'<br>Method: '+atiearnAdminEscape(x.payment_method||"—")
   +'<br>'+(isWithdraw?'Account: ':'Sender: ')+atiearnAdminEscape(account||"—")+(copyValue?' <button class="aa-action" type="button" style="padding:3px 8px" onclick="atiearnAdminCopy(\''+copyValue+'\')">COPY</button>':'')
+  +(isWithdraw&&Number(x.fee||0)?'<br>Fee: '+atiearnAdminEscape(atiearnAdminTaka(x.fee))+' · Total deducted: '+atiearnAdminEscape(atiearnAdminTaka(Number(x.amount)+Number(x.fee)))+' · Send: '+atiearnAdminEscape(atiearnAdminTaka(x.amount)):'')
   +(x.trx_id?'<br>TrxID: '+atiearnAdminEscape(x.trx_id):'')
   +'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(status)
   +'</div></div>'+actions+'</article>';
@@ -3318,7 +3351,7 @@ function atiearnPaymentNotification(req,status){
  const ok=status==="approved",amt=atiearnAdminTaka(req.amount),method=req.payment_method||"";
  const type=String(req.request_type||"").toLowerCase();
  if(type==="withdraw")return ok
-  ?{title:"Withdraw approved",body:"আপনার "+amt+" withdraw request approved হয়েছে ("+method+")।"}
+  ?{title:"Withdraw approved",body:"আপনার "+amt+" withdraw request approved হয়েছে ("+method+")।"+(Number(req.fee||0)?" Fee "+atiearnAdminTaka(req.fee)+" সহ মোট "+atiearnAdminTaka(Number(req.amount)+Number(req.fee))+"।":"")}
   :{title:"Withdraw rejected",body:"আপনার "+amt+" withdraw request reject করা হয়েছে। বিস্তারিত জানতে Support-এ যোগাযোগ করুন।"};
  if(type==="package"){
   const name=atiearnAdminPaymentLabel(req).replace("Package · ","");
@@ -3348,6 +3381,13 @@ async function atiearnAdminReviewPayment(id,status){
   atiearnAdminSetStatus("Request "+status+" · member notified.");showToast("Request "+status+".");
  }catch(error){atiearnAdminSetStatus("Request update failed: "+error.message,true);showToast("Request update failed: "+error.message);atiearnAdminRefresh();}
 }
+async function atiearnAdminToggleTask(code,active){
+ if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID)return;
+ try{const {error}=await atiearnSupabase.from("tasks").update({is_active:active}).eq("code",code);if(error)throw error;
+  atiearnAdminState.tasks=atiearnAdminState.tasks.map(t=>t.code===code?{...t,is_active:active}:t);
+  document.getElementById("aaStatTasks").textContent=atiearnAdminState.tasks.filter(t=>t.is_active).length;atiearnAdminRenderCurrent();atiearnAdminSetStatus("Task updated successfully.");
+ }catch(error){atiearnAdminSetStatus("Task update failed: "+error.message,true);showToast("Task update failed: "+error.message);}
+}
 async function atiearnAdminSetTicketStatus(id,status){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID||!["open","in_progress","closed"].includes(status))return;
  try{const {error}=await atiearnSupabase.from("support_tickets").update({status}).eq("id",id);if(error)throw error;
@@ -3368,26 +3408,27 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
     <main class="aa-scroll" id="atiearnAdminScroll">
       <div class="aa-welcome"><div><div class="aa-eyebrow">SYSTEM OVERVIEW</div><h3>Command Center</h3><div class="aa-muted">Your platform activity, members and operations in one place.</div></div><button class="aa-refresh" onclick="atiearnAdminRefresh()"><i class="fa-solid fa-rotate"></i> REFRESH DATA</button></div>
       <section class="aa-stats">
-        <article class="aa-stat" style="--glow:rgba(16,185,129,.17)"><div class="aa-stat-label">TOTAL MEMBERS</div><div class="aa-stat-value" id="aaStatMembers">—</div><div class="aa-stat-foot">Registered accounts</div></article>
-        <article class="aa-stat" style="--glow:rgba(56,189,248,.15)"><div class="aa-stat-label">ACTIVE MEMBERS</div><div class="aa-stat-value" id="aaStatActiveMembers">—</div><div class="aa-stat-foot">Accounts not banned</div></article>
-        <article class="aa-stat" style="--glow:rgba(244,63,94,.15)"><div class="aa-stat-label">TOTAL BAN</div><div class="aa-stat-value" id="aaStatBanned">—</div><div class="aa-stat-foot">Currently banned accounts</div></article>
+        <article class="aa-stat" style="--glow:rgba(16,185,129,.17)"><div class="aa-stat-label">TOTAL MEMBERS</div><div class="aa-stat-value" id="aaStatMembers">—</div><div class="aa-stat-foot">Registered profiles</div></article>
+        <article class="aa-stat" style="--glow:rgba(56,189,248,.15)"><div class="aa-stat-label">ACTIVE TASKS</div><div class="aa-stat-value" id="aaStatTasks">—</div><div class="aa-stat-foot">Published activities</div></article>
+        <article class="aa-stat" style="--glow:rgba(167,139,250,.16)"><div class="aa-stat-label">POINTS AWARDED</div><div class="aa-stat-value" id="aaStatPoints">—</div><div class="aa-stat-foot">Recorded activity points</div></article>
         <article class="aa-stat" style="--glow:rgba(251,191,36,.15)"><div class="aa-stat-label">OPEN SUPPORT</div><div class="aa-stat-value" id="aaStatSupport">—</div><div class="aa-stat-foot">Tickets awaiting action</div></article>
       </section>
-      <div class="aa-toolbar">      </section>
       <div class="aa-toolbar"><nav class="aa-tabs" aria-label="Admin sections">
-        <button class="aa-tab active" data-aa-tab="payments" onclick="atiearnAdminSwitchTab('payments')">PAYMENTS</button>
-        <button class="aa-tab" data-aa-tab="withdraw" onclick="atiearnAdminSwitchTab('withdraw')">WITHDRAW</button>
+        <button class="aa-tab active" data-aa-tab="overview" onclick="atiearnAdminSwitchTab('overview')">OVERVIEW</button>
         <button class="aa-tab" data-aa-tab="members" onclick="atiearnAdminSwitchTab('members')">MEMBERS</button>
+        <button class="aa-tab" data-aa-tab="tasks" onclick="atiearnAdminSwitchTab('tasks')">TASKS</button>
         <button class="aa-tab" data-aa-tab="activity" onclick="atiearnAdminSwitchTab('activity')">ACTIVITY</button>
         <button class="aa-tab" data-aa-tab="support" onclick="atiearnAdminSwitchTab('support')">SUPPORT</button>
-        <button class="aa-tab" data-aa-tab="ban-members" onclick="atiearnAdminSwitchTab('ban-members')">BAN / UNBAN MEMBERS</button>
+        <button class="aa-tab" data-aa-tab="withdraw" onclick="atiearnAdminSwitchTab('withdraw')">WITHDRAW</button>
+        <button class="aa-tab" data-aa-tab="payments" onclick="atiearnAdminSwitchTab('payments')">PAYMENTS</button>
       </nav><input id="aaAdminSearch" class="aa-search" type="search" placeholder="Search current section..." oninput="atiearnAdminRenderCurrent()"></div>
-      <section class="aa-panel" data-aa-panel="payments"><h4 class="aa-section-title">Deposit &amp; package requests</h4><p class="aa-muted">Review deposit and package payments submitted with a sender number and TrxID. Members are notified automatically.</p><div class="aa-list" id="aaPaymentsList"><div class="aa-empty">Open this tab to load payment requests.</div></div></section>
-      <section class="aa-panel" data-aa-panel="withdraw"><h4 class="aa-section-title">Withdraw requests</h4><p class="aa-muted">Review member withdrawals, copy the account number, and approve or reject pending entries. Members are notified automatically.</p><div class="aa-list" id="aaWithdrawList"><div class="aa-empty">Open this tab to load withdraw requests.</div></div></section>
-      <section class="aa-panel" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member account details from Supabase Auth. Search by name, email, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
-      <section class="aa-panel" data-aa-panel="activity"><h4 class="aa-section-title">Activity ledger</h4><p class="aa-muted">Recorded task and daily check-in activity.</p><div class="aa-list" id="aaActivityList"><div class="aa-empty">Open this tab to load activity.</div></div></section>
+      <section class="aa-panel active" data-aa-panel="overview"><h4 class="aa-section-title">Platform snapshot</h4><p class="aa-muted">Live summary loaded from your ATIEARNBD Supabase database.</p><div class="aa-list" id="aaOverviewList"><div class="aa-empty">Loading dashboard data…</div></div></section>
+      <section class="aa-panel" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
+      <section class="aa-panel" data-aa-panel="tasks"><h4 class="aa-section-title">Task management</h4><p class="aa-muted">Review task details and turn published tasks on or off.</p><div class="aa-list" id="aaTasksList"><div class="aa-empty">Open this tab to load tasks.</div></div></section>
+      <section class="aa-panel" data-aa-panel="activity"><h4 class="aa-section-title">Activity ledger</h4><p class="aa-muted">Recorded task and daily check-in points. This ledger is not a cash wallet.</p><div class="aa-list" id="aaActivityList"><div class="aa-empty">Open this tab to load activity.</div></div></section>
       <section class="aa-panel" data-aa-panel="support"><h4 class="aa-section-title">Support inbox</h4><p class="aa-muted">Review support tickets and update their status.</p><div class="aa-list" id="aaSupportList"><div class="aa-empty">Open this tab to load tickets.</div></div></section>
-      <section class="aa-panel" data-aa-panel="ban-members"><h4 class="aa-section-title">Ban / Unban Members</h4><p class="aa-muted">Search members by email, copy their email address, and manage account sign-in access.</p><input id="aaBanMemberSearch" class="aa-search aa-member-search" type="search" placeholder="Search member email..." oninput="atiearnAdminRenderBanMembers()"><div class="aa-list" id="aaBanMembersList"><div class="aa-empty">Loading member list…</div></div></section>
+      <section class="aa-panel" data-aa-panel="withdraw"><h4 class="aa-section-title">Withdraw requests</h4><p class="aa-muted">Review member withdrawals, copy the account number, and approve or reject pending entries. Members are notified automatically.</p><div class="aa-list" id="aaWithdrawList"><div class="aa-empty">Open this tab to load withdraw requests.</div></div></section>
+      <section class="aa-panel" data-aa-panel="payments"><h4 class="aa-section-title">Deposit &amp; package requests</h4><p class="aa-muted">Review deposit and package payments submitted with a sender number and TrxID. Members are notified automatically.</p><div class="aa-list" id="aaPaymentsList"><div class="aa-empty">Open this tab to load payment requests.</div></div></section>
       <div class="aa-status" id="aaAdminStatus" role="status">Connecting to Supabase…</div>
     </main>
     <footer class="aa-foot"><span>ATIEARNBD • ADMIN WORKSPACE</span><span>RLS PROTECTED · LIVE DATABASE</span></footer>
