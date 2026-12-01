@@ -3342,9 +3342,8 @@ function atiearnAdminPaymentRowHtml(x){
 }
 function atiearnAdminSetWithdrawMethod(method){
  if(!["all","bkash","nagad","rocket","upay"].includes(method))return;
- atiearnAdminState.withdrawMethod=method;atiearnAdminAdminRenderSafe();
+ atiearnAdminState.withdrawMethod=method;atiearnAdminRenderCurrent();
 }
-function atiearnAdminAdminRenderSafe(){atiearnAdminRenderCurrent();}
 function atiearnAdminRenderPayments(tab,el,q){
  if(atiearnAdminState.paymentsError){el.innerHTML='<div class="aa-empty">Unable to load payment requests: '+atiearnAdminEscape(atiearnAdminState.paymentsError)+'</div>';return;}
  const wantWithdraw=tab==="withdraw",selectedMethod=wantWithdraw?atiearnAdminState.withdrawMethod:"all";
