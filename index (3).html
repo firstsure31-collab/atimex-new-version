@@ -888,7 +888,7 @@
         </div>
         <div class="dash-metrics">
           <div class="dash-metric"><span class="dash-metric-icon"><i class="fa-solid fa-circle-check"></i></span><b id="homeTasksDone">0/4</b><small>TASKS DONE</small></div>
-          <div class="dash-metric"><span class="dash-metric-icon"><i class="fa-solid fa-star"></i></span><b id="homePoints">0</b><small>ACTIVITY POINTS</small></div>
+          <div class="dash-metric"><span class="dash-metric-icon"><i class="fa-solid fa-star"></i></span><b id="homePoints">0</b><small>MAIN BDT BALANCE</small></div>
           <div class="dash-metric"><span class="dash-metric-icon"><i class="fa-solid fa-fire"></i></span><b id="homeStreak">0 days</b><small>CHECK-IN STREAK</small></div>
         </div>
 
@@ -912,28 +912,23 @@
           <div class="task-modern"><span class="task-modern-icon"><i class="fa-solid fa-user-check"></i></span><span class="task-modern-copy"><b>Complete your profile</b><small>Add your member details to keep your account information up to date.</small><span class="task-points">+10 activity points</span></span><button class="gbtn small" onclick="switchTab('tabProfile')">OPEN</button></div>
           <div class="task-modern"><span class="task-modern-icon"><i class="fa-solid fa-book-open"></i></span><span class="task-modern-copy"><b>Read the member guide</b><small>Understand account settings, privacy and activity tracking.</small><span class="task-points">+15 activity points</span></span><button class="gbtn small" onclick="switchTab('tabTasks')">VIEW</button></div>
         </div>
-        <div class="dash-note" style="margin-top:14px"><b><i class="fa-solid fa-circle-info"></i> Transparent rewards</b><br>Only completed and independently verified activities should appear as eligible rewards. Deposits and payouts are not connected yet.</div>
+        <div class="dash-note" style="margin-top:14px"><b><i class="fa-solid fa-circle-info"></i> Wallet transparency</b><br>Approved deposits and earned BDT rewards are added to the main balance. Withdrawal amount and fee are reserved when a request is submitted.</div>
         <div class="foot-note">ATIEARNBD · Member activity dashboard</div>
       </section>
 
       <!-- WALLET -->
       <section id="tabWallet" class="page">
-        <div class="eyebrow">YOUR ACCOUNT LEDGER</div><h1 class="page-title">Wallet</h1><p class="page-subtitle">View verified rewards, payout history and available channels.</p>
+        <div class="eyebrow">YOUR ACCOUNT LEDGER</div><h1 class="page-title">Wallet</h1><p class="page-subtitle">Your available BDT balance, deposits and withdrawal history.</p>
         <div class="wallet-feature" style="margin-top:16px">
-          <div class="balance-top"><span class="balance-label">VERIFIED REWARD BALANCE</span><span class="live-tag">NOT CONNECTED</span></div>
+          <div class="balance-top"><span class="balance-label">MAIN BDT BALANCE</span><span class="live-tag">LIVE WALLET</span></div>
           <div class="balance-amount">৳ 0.00</div>
-          <div class="balance-foot">Live payment and wallet services are not connected yet</div>
+          <div class="balance-foot">Approved deposits + earned BDT rewards − withdrawal requests</div>
           <div class="wallet-actions">
             <button class="gbtn" onclick="atiearnOpenWithdrawPopup()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
             <button class="gbtn soft" onclick="filterTransactions('all')"><i class="fa-solid fa-clock-rotate-left"></i> Activity</button>
           </div>
         </div>
         <button class="gbtn full" style="margin-top:13px" onclick="openPaymentMethods('deposit')"><i class="fa-solid fa-circle-plus"></i> DEPOSIT / ADD FUNDS</button>
-        <div class="wallet-kpi-row">
-          <div class="wallet-kpi"><small>VERIFIED</small><b>৳ 0.00</b></div>
-          <div class="wallet-kpi"><small>UNDER REVIEW</small><b>৳ 0.00</b></div>
-          <div class="wallet-kpi"><small>PAID OUT</small><b>৳ 0.00</b></div>
-        </div>
         <div class="section-head"><h2 class="section-title">Activity History</h2><span class="eyebrow">ACCOUNT ACTIVITY</span></div>
         <div class="tx-filters" aria-label="Transaction filters">
           <button class="filter-chip active" data-tx-filter="all" onclick="filterTransactions('all')">All activity</button>
@@ -1082,7 +1077,7 @@
         <div class="profile-mini-stats">
           <div><small>TASKS DONE</small><b id="profileTasksDone">0</b></div>
           <div><small>CHECK-IN STREAK</small><b id="profileStreak">0 days</b></div>
-          <div><small>REWARD POINTS</small><b id="profileRewardPoints">0 BDT</b></div>
+          <div><small>MAIN BALANCE</small><b id="profileRewardPoints">0 BDT</b></div>
         </div>
 
         <button type="button" class="admin-panel-entry" id="adminPanelEntry" onclick="openAdminPanelEntry()" aria-hidden="true">
@@ -2026,6 +2021,7 @@
 
     let atiearnProfile = null;
     let atiearnPoints = 0;
+    let atiearnBalance = 0;
     let atiearnCompleted = [];
     let atiearnCheckins = [];
     let atiearnMemberLoadPromise = null;
@@ -2084,6 +2080,7 @@
       atiearnUser = null;
       atiearnProfile = null;
       atiearnPoints = 0;
+      atiearnBalance = 0;
       atiearnCompleted = [];
       atiearnCheckins = [];
       atiearnRenderProfileAvatar(null);
@@ -2483,7 +2480,7 @@
       if (!atiearnUser) return;
       const userId = atiearnUser.id;
       const [profileResult, prefResult, taskResult, checkinResult, ledgerResult] = await Promise.all([
-        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path").eq("id", userId).maybeSingle(),
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance").eq("id", userId).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
@@ -2492,6 +2489,7 @@
       if (atiearnUser?.id !== userId) return;
       for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
+       atiearnBalance = Number(atiearnProfile?.balance || 0);
        atiearnRenderProfileAvatar(atiearnProfile?.avatar_path || null);
       atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
       atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
@@ -2528,13 +2526,13 @@
       const streak = atiearnCalculateStreak();
       const values = {
         homeTasksDone: Math.min(4,done) + "/4",
-        homePoints: atiearnPoints,
+        homePoints: "৳ " + atiearnBalance.toLocaleString("en-BD"),
         homeStreak: streak + " days",
         taskDoneCount: Math.min(4,done),
         taskProgressText: Math.round(Math.min(4,done)/4*100) + "%",
         homeProgressLabel: Math.min(4,done) + " of 4 completed",
-        profilePoints: atiearnPoints,
-        profileRewardPoints: atiearnPoints + " BDT",
+        profilePoints: "৳ " + atiearnBalance.toLocaleString("en-BD"),
+        profileRewardPoints: "৳ " + atiearnBalance.toLocaleString("en-BD"),
         profileTasksDone: Math.min(4,done),
         profileStreak: streak + " days"
       };
@@ -2555,13 +2553,13 @@
       const daily=document.getElementById("taskBtnDaily");
       if(daily){daily.disabled=atiearnCheckins.includes(today);daily.textContent=daily.disabled?"CHECKED IN":"CHECK IN";}
       const balance=document.querySelector(".dash-balance");
-      if(balance)balance.textContent=atiearnPoints.toLocaleString("en-BD")+" BDT";
+      if(balance)balance.textContent=atiearnBalance.toLocaleString("en-BD")+" BDT";
       const walletBalance=document.querySelector(".balance-amount");
-      if(walletBalance)walletBalance.textContent=atiearnPoints.toLocaleString("en-BD")+" BDT";
+      if(walletBalance)walletBalance.textContent=atiearnBalance.toLocaleString("en-BD")+" BDT";
       const walletTag=document.querySelector(".live-tag");
-      if(walletTag)walletTag.textContent="ACTIVITY POINTS";
+      if(walletTag)walletTag.textContent="MAIN BALANCE";
       const walletFoot=document.querySelector(".balance-foot");
-      if(walletFoot)walletFoot.textContent="Activity points only — not cash or withdrawable balance";
+      if(walletFoot)walletFoot.textContent="Available BDT · withdrawal amount and fee are deducted when requested";
     }
 
     async function completeDemoTask(id) {
@@ -2572,8 +2570,10 @@
         if(error)throw error;
         atiearnCompleted.push(id);
         atiearnPoints+=Number(data.points||0);
+        atiearnBalance=Number(data.balance ?? (atiearnBalance+Number(data.amount_bdt||data.points||0)));
+        if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
         atiearnRenderDashboard();
-        showToast("Task complete · +"+data.points+" activity points.");
+        showToast("Task complete · +"+data.amount_bdt+" BDT added to main balance.");
       } catch(error) { showToast(error.message||"Task save হয়নি।"); }
     }
 
@@ -2584,8 +2584,10 @@
         if(error)throw error;
         atiearnCheckins.unshift(data.checkin_date);
         atiearnPoints+=Number(data.points||0);
+        atiearnBalance=Number(data.balance ?? (atiearnBalance+Number(data.amount_bdt||5)));
+        if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
         atiearnRenderDashboard();
-        showToast("আজকের check-in saved · +5 activity points.");
+        showToast("আজকের check-in saved · +5 BDT main balance-এ যোগ হয়েছে।");
       } catch(error) { showToast(error.message||"আজকের check-in করা হয়েছে অথবা save হয়নি।"); }
     }
 
@@ -2792,7 +2794,7 @@
       ).join("");
       document.getElementById("modalTitle").textContent = "Withdraw";
       document.getElementById("modalBody").innerHTML =
-        '<p>একটি amount বেছে নিন। প্রতিটি amount-এর সঙ্গে fee ও মোট টাকা দেখানো আছে।</p>' +
+        '<p>একটি amount বেছে নিন। Request submit করলেই amount + fee main BDT balance থেকে reserve হবে।</p><div class="popup-note">Available main balance: '+atiearnFormatTaka(atiearnBalance)+'</div>' +
         '<div class="profile-popup-stats">'+cards+'</div>' +
         '<label for="wdMethod" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin-top:6px">PAYMENT METHOD</label>' +
         '<select id="wdMethod" class="popup-select"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Upay">Upay</option></select>' +
@@ -2828,18 +2830,15 @@
       atiearnWithdrawSubmitting = true;
       if(button){button.disabled=true;button.style.opacity=".55";}
       try {
-        const {error} = await atiearnSupabase.from("payment_requests").insert({
-          user_id:atiearnUser.id,
-          request_type:"withdraw",
-          payment_method:method,
-          amount:option.amount,
-          fee:option.fee,
-          sender_number:account,
-          status:"pending"
+        const {data,error} = await atiearnSupabase.rpc("request_wallet_withdraw",{
+          p_amount:option.amount,p_fee:option.fee,p_method:method,p_account:account
         });
         if(error) throw error;
+        atiearnBalance=Number(data?.balance ?? (atiearnBalance-Number(data?.deducted||0)));
+        if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
+        atiearnRenderDashboard();
         closeAction();
-        showToast("Withdraw request পাঠানো হয়েছে · Admin review করবেন।");
+        showToast(atiearnFormatTaka(data?.deducted||option.amount+option.fee)+" main balance থেকে reserve হয়েছে। Admin payment পাঠিয়ে approve করবেন।");
       } catch(error) {
         const message = error && error.code==="23505" ? "আপনার একটি withdraw request আগে থেকেই pending আছে।"
           : error && error.code==="23514" ? "এই withdraw amount বৈধ নয়।"
@@ -3366,7 +3365,7 @@ function atiearnPaymentNotification(req,status){
  const ok=status==="approved",amt=atiearnAdminTaka(req.amount),method=req.payment_method||"";
  const type=String(req.request_type||"").toLowerCase();
  if(type==="withdraw")return ok
-  ?{title:"Withdraw approved",body:"আপনার "+amt+" withdraw request approved হয়েছে ("+method+")।"+(Number(req.fee||0)?" Fee "+atiearnAdminTaka(req.fee)+" সহ মোট "+atiearnAdminTaka(Number(req.amount)+Number(req.fee))+"।":"")}
+  ?{title:"Withdraw approved",body:"আপনার "+amt+" withdraw request-এর payment পাঠানো হয়েছে এবং approve করা হয়েছে ("+method+")।"}
   :{title:"Withdraw rejected",body:"আপনার "+amt+" withdraw request reject করা হয়েছে। বিস্তারিত জানতে Support-এ যোগাযোগ করুন।"};
  if(type==="package"){
   const name=atiearnAdminPaymentLabel(req).replace("Package · ","");
@@ -3382,18 +3381,18 @@ async function atiearnAdminReviewPayment(id,status){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID||!["approved","rejected"].includes(status))return;
  const req=atiearnAdminState.payments.find(p=>String(p.id)===String(id));
  if(!req||String(req.status||"pending").toLowerCase()!=="pending"){showToast("এই request আগেই review করা হয়েছে।");return;}
- if(!window.confirm((status==="approved"?"Approve":"Reject")+" "+atiearnAdminPaymentLabel(req)+" · "+atiearnAdminTaka(req.amount)+"?"))return;
+ if(!window.confirm((status==="approved"?(String(req.request_type).toLowerCase()==="withdraw"?"Confirm payment sent, then approve ":"Approve "):"Reject ")+atiearnAdminPaymentLabel(req)+" · "+atiearnAdminTaka(req.amount)+"?"))return;
  atiearnAdminSetStatus("Updating request…");
  try{
-  const {data,error}=await atiearnSupabase.from("payment_requests").update({status}).eq("id",req.id).or("status.eq.pending,status.is.null").select("id,status");
+  const {data,error}=await atiearnSupabase.rpc("admin_review_payment_request",{p_request_id:req.id,p_action:status});
   if(error)throw error;
-  if(!data||!data.length)throw new Error("Request was already updated or access was denied.");
+  if(!data||data.status!==status)throw new Error("Payment review was not confirmed by the server.");
   atiearnAdminState.payments=atiearnAdminState.payments.map(p=>String(p.id)===String(id)?{...p,status}:p);
   atiearnAdminRenderCurrent();
-  const note=atiearnPaymentNotification(req,status);
-  const {error:noteError}=await atiearnSupabase.from(ATIEARN_NOTIFICATIONS_TABLE).insert({user_id:req.user_id,title:note.title,body:note.body});
-  if(noteError){atiearnAdminSetStatus("Request "+status+", but the notification could not be sent: "+noteError.message,true);showToast("Status updated, notification failed: "+noteError.message);return;}
-  atiearnAdminSetStatus("Request "+status+" · member notified.");showToast("Request "+status+".");
+  if(req.user_id===atiearnUser.id && data.balance!==null && data.balance!==undefined){
+   atiearnBalance=Number(data.balance);if(atiearnProfile)atiearnProfile.balance=atiearnBalance;atiearnRenderDashboard();
+  }
+  atiearnAdminSetStatus("Request "+status+" · balance updated and member notified.");showToast("Request "+status+".");
  }catch(error){atiearnAdminSetStatus("Request update failed: "+error.message,true);showToast("Request update failed: "+error.message);atiearnAdminRefresh();}
 }
 async function atiearnAdminToggleTask(code,active){
@@ -3440,7 +3439,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
       <section class="aa-panel active" data-aa-panel="overview"><h4 class="aa-section-title">Platform snapshot</h4><p class="aa-muted">Live summary loaded from your ATIEARNBD Supabase database.</p><div class="aa-list" id="aaOverviewList"><div class="aa-empty">Loading dashboard data…</div></div></section>
       <section class="aa-panel" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
       <section class="aa-panel" data-aa-panel="tasks"><h4 class="aa-section-title">Task management</h4><p class="aa-muted">Review task details and turn published tasks on or off.</p><div class="aa-list" id="aaTasksList"><div class="aa-empty">Open this tab to load tasks.</div></div></section>
-      <section class="aa-panel" data-aa-panel="activity"><h4 class="aa-section-title">Activity ledger</h4><p class="aa-muted">Recorded task and daily check-in points. This ledger is not a cash wallet.</p><div class="aa-list" id="aaActivityList"><div class="aa-empty">Open this tab to load activity.</div></div></section>
+      <section class="aa-panel" data-aa-panel="activity"><h4 class="aa-section-title">Activity ledger</h4><p class="aa-muted">Task and daily check-in rewards are credited to the member’s BDT wallet.</p><div class="aa-list" id="aaActivityList"><div class="aa-empty">Open this tab to load activity.</div></div></section>
       <section class="aa-panel" data-aa-panel="support"><h4 class="aa-section-title">Support inbox</h4><p class="aa-muted">Review support tickets and update their status.</p><div class="aa-list" id="aaSupportList"><div class="aa-empty">Open this tab to load tickets.</div></div></section>
       <section class="aa-panel" data-aa-panel="withdraw"><h4 class="aa-section-title">Withdraw requests</h4><p class="aa-muted">Review member withdrawals, copy the account number, and approve or reject pending entries. Members are notified automatically.</p><div class="aa-list" id="aaWithdrawList"><div class="aa-empty">Open this tab to load withdraw requests.</div></div></section>
       <section class="aa-panel" data-aa-panel="payments"><h4 class="aa-section-title">Deposit &amp; package requests</h4><p class="aa-muted">Review deposit and package payments submitted with a sender number and TrxID. Members are notified automatically.</p><div class="aa-list" id="aaPaymentsList"><div class="aa-empty">Open this tab to load payment requests.</div></div></section>
