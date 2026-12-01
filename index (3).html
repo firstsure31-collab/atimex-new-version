@@ -828,6 +828,11 @@
 #atiearnAdminShell .aa-action{padding:8px 10px;border:1px solid rgba(83,220,169,.2);border-radius:10px;color:#8debc8;background:rgba(16,185,129,.08);font-size:9px;font-weight:900;cursor:pointer;white-space:nowrap}
 #atiearnAdminShell .aa-action.warn{border-color:rgba(251,191,36,.25);color:#fcd58a;background:rgba(245,158,11,.08)}
 #atiearnAdminShell .aa-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex:0 0 auto}
+#atiearnAdminShell .aa-withdraw-methods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0 13px}
+#atiearnAdminShell .aa-method-tab{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 6px;border:1px solid rgba(255,255,255,.09);border-radius:11px;color:#91a2ac;background:rgba(255,255,255,.035);font-size:9px;font-weight:900;cursor:pointer}
+#atiearnAdminShell .aa-method-tab span{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:rgba(255,255,255,.08);font-size:8px}
+#atiearnAdminShell .aa-method-tab.active{border-color:rgba(83,220,169,.35);color:#7bf0c3;background:rgba(16,185,129,.14)}
+@media(max-width:420px){#atiearnAdminShell .aa-withdraw-methods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #atiearnAdminShell .aa-empty{padding:28px 15px;border:1px dashed rgba(255,255,255,.13);border-radius:16px;color:#82949d;text-align:center;font-size:11px}
 #atiearnAdminShell .aa-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid rgba(255,255,255,.08);color:#637782;background:rgba(2,9,17,.7);font-size:9px}
 #atiearnAdminShell .aa-status{margin-top:12px;color:#81949e;font-size:10px}
@@ -3231,7 +3236,7 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
   
 /* ATIEARNBD ADMIN PANEL — Supabase RLS protected */
-const atiearnAdminState={tab:"overview",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
+const atiearnAdminState={tab:"overview",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
 function atiearnAdminEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function atiearnAdminSetStatus(message,isError=false){const el=document.getElementById("aaAdminStatus");if(el){el.textContent=message;el.style.color=isError?"#fda4af":"#81949e";}}
 function atiearnOpenAdminPanel(){
@@ -3246,6 +3251,7 @@ function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAd
 function atiearnAdminSwitchTab(tab){
  if(!["overview","members","tasks","activity","support","withdraw","payments"].includes(tab))return;
  atiearnAdminState.tab=tab;
+ if(tab==="withdraw")atiearnAdminState.withdrawMethod="all";
  document.querySelectorAll("#atiearnAdminShell [data-aa-tab]").forEach(b=>b.classList.toggle("active",b.dataset.aaTab===tab));
  document.querySelectorAll("#atiearnAdminShell [data-aa-panel]").forEach(p=>p.classList.toggle("active",p.dataset.aaPanel===tab));
  const search=document.getElementById("aaAdminSearch");if(search)search.value="";
@@ -3334,14 +3340,24 @@ function atiearnAdminPaymentRowHtml(x){
   +'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(status)
   +'</div></div>'+actions+'</article>';
 }
+function atiearnAdminSetWithdrawMethod(method){
+ if(!["all","bkash","nagad","rocket","upay"].includes(method))return;
+ atiearnAdminState.withdrawMethod=method;atiearnAdminAdminRenderSafe();
+}
+function atiearnAdminAdminRenderSafe(){atiearnAdminRenderCurrent();}
 function atiearnAdminRenderPayments(tab,el,q){
  if(atiearnAdminState.paymentsError){el.innerHTML='<div class="aa-empty">Unable to load payment requests: '+atiearnAdminEscape(atiearnAdminState.paymentsError)+'</div>';return;}
- const wantWithdraw=tab==="withdraw";
- const rows=atiearnAdminState.payments.filter(x=>(String(x.request_type||"").toLowerCase()==="withdraw")===wantWithdraw).filter(x=>{
+ const wantWithdraw=tab==="withdraw",selectedMethod=wantWithdraw?atiearnAdminState.withdrawMethod:"all";
+ const methodKey=value=>String(value||"").toLowerCase().replace(/[^a-z]/g,"");
+ const withdrawRows=atiearnAdminState.payments.filter(x=>String(x.request_type||"").toLowerCase()==="withdraw");
+ const counts={all:withdrawRows.length,bkash:0,nagad:0,rocket:0,upay:0};
+ withdrawRows.forEach(x=>{const k=methodKey(x.payment_method);if(Object.prototype.hasOwnProperty.call(counts,k))counts[k]++;});
+ const tabs=wantWithdraw?'<div class="aa-withdraw-methods" role="tablist" aria-label="Withdraw methods">'+[["all","ALL"],["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"],["upay","Upay"]].map(([k,label])=>'<button type="button" class="aa-method-tab '+(selectedMethod===k?"active":"") +'" role="tab" aria-selected="'+(selectedMethod===k?"true":"false")+'" onclick="atiearnAdminSetWithdrawMethod(\''+k+'\')">'+label+' <span>'+counts[k]+'</span></button>').join("")+'</div>':"";
+ const rows=atiearnAdminState.payments.filter(x=>(String(x.request_type||"").toLowerCase()==="withdraw")===wantWithdraw).filter(x=>!wantWithdraw||selectedMethod==="all"||methodKey(x.payment_method)===selectedMethod).filter(x=>{
   const member=atiearnAdminState.members.find(m=>m.id===x.user_id);
   return [member?.full_name,member?.mobile_number,x.user_id,x.payment_method,x.account_number,x.sender_number,x.trx_id,x.status,x.request_type,x.amount].join(" ").toLowerCase().includes(q);
  });
- el.innerHTML=rows.length?rows.map(atiearnAdminPaymentRowHtml).join(""):'<div class="aa-empty">'+(wantWithdraw?"No withdraw requests found.":"No deposit or package requests found.")+'</div>';
+ el.innerHTML=tabs+(rows.length?rows.map(atiearnAdminPaymentRowHtml).join(""):'<div class="aa-empty">'+(wantWithdraw?(selectedMethod==="all"?"No withdraw requests found.":"No "+selectedMethod+" withdraw requests found."):"No deposit or package requests found.")+'</div>');
 }
 async function atiearnAdminCopy(text){
  try{await navigator.clipboard.writeText(String(text));showToast("Copied.");}
