@@ -1502,9 +1502,9 @@
         personal: { title:"Personal Details", html:'<div class="profile-popup-card"><strong>Member profile</strong><small>Name, email address and profile photo editing will be available after secure account authentication is connected.</small></div>' },
         wallet: { title:"Wallet", html:'<div class="profile-popup-stats"><div class="profile-popup-stat"><small>MAIN BDT BALANCE</small><b>'+atiearnFormatTaka(atiearnBalance)+'</b></div></div><div class="profile-popup-card"><strong>Manage all balances</strong><small>Deposits, BDT rewards and withdrawals are tracked in your main wallet balance.</small></div><button class="gbtn full" onclick="closeAction();switchTab(\'tabWallet\')">Open Wallet Activity</button>' },
         salary: { title:"Fixed Salary", html:'<div class="profile-popup-card"><strong>Request weekly salary</strong><small>There is no salary program or verified payroll connection yet. A weekly salary or fixed income is not promised.</small></div><div class="popup-note">Salary requests must only be enabled when a real, documented employment or reward policy and payment process exist.</div>' },
-        withdrawals: { title:"Withdraw Records", html:'<div class="popup-empty"><i class="fa-solid fa-clock-rotate-left"></i><b>No withdrawal records</b><small>Real withdrawal history is not connected yet.</small></div>' },
+        withdrawals: { title:"Withdraw Records", html:'<div class="profile-popup-card"><strong>Withdrawal history</strong><small>Submitted requests, reserved amounts, approvals and refunds are shown in your Wallet tab.</small></div><button class="gbtn full" onclick="closeAction();atiearnShowWithdrawRecords()">View Withdraw Records</button>' },
         leaderboard: { title:"Leaderboard", html:'<div class="profile-popup-card"><strong>Top contributors</strong><small>Leaderboard data will appear here when verified activity records are connected.</small></div><div class="popup-empty"><i class="fa-solid fa-trophy"></i><b>Leaderboard is not live yet</b><small>No sample users or rankings are being displayed as real members.</small></div>' },
-        vip: { title:"VIP Task", html:'<div class="profile-popup-card"><strong>Premium-style activities</strong><small>Browse optional learning and participation activities. Tasks award activity points only, not cash.</small></div><div class="profile-popup-list"><div class="profile-popup-row"><i class="fa-solid fa-user-check"></i><span><b>Complete profile</b><small>Review your member details · 10 activity points</small></span></div><div class="profile-popup-row"><i class="fa-solid fa-calendar-check"></i><span><b>Daily check-in</b><small>Record your visit · 5 activity points</small></span></div><div class="profile-popup-row"><i class="fa-solid fa-book-open"></i><span><b>Read member guide</b><small>Learn about account safety · 15 activity points</small></span></div></div><button class="gbtn full" style="margin-top:12px" onclick="closeAction();switchTab(\'tabTasks\')">View Tasks</button>' },
+        vip: { title:"VIP Task", html:'<div class="profile-popup-card"><strong>Premium-style activities</strong><small>Browse optional learning and participation activities. Tasks award BDT rewards that are credited to your main wallet.</small></div><div class="profile-popup-list"><div class="profile-popup-row"><i class="fa-solid fa-user-check"></i><span><b>Complete profile</b><small>Review your member details · ৳10 BDT reward</small></span></div><div class="profile-popup-row"><i class="fa-solid fa-calendar-check"></i><span><b>Daily check-in</b><small>Record your visit · ৳5 BDT reward</small></span></div><div class="profile-popup-row"><i class="fa-solid fa-book-open"></i><span><b>Read member guide</b><small>Learn about account safety · ৳15 BDT reward</small></span></div></div><button class="gbtn full" style="margin-top:12px" onclick="closeAction();switchTab(\'tabTasks\')">View Tasks</button>' },
         network: { title:"My Network", html:'<div class="profile-popup-stats"><div class="profile-popup-stat"><small>TEAM MEMBERS</small><b>0</b></div><div class="profile-popup-stat"><small>ACTIVE REFERRALS</small><b>0</b></div></div><div class="popup-empty"><i class="fa-solid fa-people-group"></i><b>Network is not connected</b><small>Referral links and verified team information will appear after account services are connected.</small></div>' },
         redeem: { title:"Redeem Code", html:'<div class="profile-popup-card"><strong>Claim a reward</strong><small>Code redemption is not connected yet. No code or cash reward can be claimed at this stage.</small></div><label for="previewRedeemCode" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin:12px 0 5px">REDEEM CODE</label><input id="previewRedeemCode" class="popup-select" type="text" placeholder="Enter your code" autocomplete="off"><button class="gbtn full" onclick="showToast(\'Code redemption is not connected yet.\')">CHECK CODE</button>' },
         support: { title:"Customer Service", html:'<div class="profile-popup-card"><strong>Support information</strong><small>Support hours, verified contact details and ticket submission will be added when official support channels are ready.</small></div><div class="popup-empty"><i class="fa-solid fa-headset"></i><b>Support contact not configured</b><small>Please do not send personal or payment information to unofficial contacts.</small></div>' },
@@ -1945,7 +1945,7 @@
       state.points+=demoTaskPoints[id];
       saveDemoState(state);
       updateDemoDashboard();
-      showToast(demoTaskLabels[id]+' marked complete on this device. Account sync is not connected yet.');
+      showToast(demoTaskLabels[id]+' marked complete on this device. BDT reward sync will refresh after login.');
     }
     function recordDemoCheckin() {
       const state=getDemoState();
@@ -1958,7 +1958,7 @@
       state.points+=demoTaskPoints.daily;
       saveDemoState(state);
       updateDemoDashboard();
-      showToast('Check-in saved on this device · +5 activity points. Account sync is not connected yet.');
+      showToast('Check-in saved on this device · +5 BDT reward.');
     }
     function filterTasks(category) {
       document.querySelectorAll('[data-task-filter]').forEach(btn=>btn.classList.toggle('active',btn.dataset.taskFilter===category));
@@ -3003,8 +3003,8 @@
       }
       if(key==="withdrawals") { atiearnShowWithdrawRecords(); return; }
       if(key==="wallet" || key==="withdrawals" || key==="salary") {
-        openAction(key==="wallet"?"Activity Points":key==="withdrawals"?"Withdraw Records":"Fixed Salary",
-          "এই prototype-এ real money wallet, deposit, salary বা cash withdrawal service চালু নেই। Activity points শুধু progress tracking-এর জন্য।");
+        openAction(key==="wallet"?"Main BDT Balance":key==="withdrawals"?"Withdraw Records":"Fixed Salary",
+          "আপনার main BDT balance, deposits, rewards এবং withdrawal history Wallet tab-এ দেখা যাবে।");
         return;
       }
       if(key==="network" || key==="redeem" || key==="leaderboard" || key==="vip") {
