@@ -3321,12 +3321,12 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
       </section>
       <div class="aa-toolbar"><nav class="aa-tabs" aria-label="Admin sections">
         <button class="aa-tab active" data-aa-tab="overview" onclick="atiearnAdminSwitchTab('overview')">OVERVIEW</button>
+        <button class="aa-tab" data-aa-tab="payments" onclick="atiearnAdminSwitchTab('payments')">PAYMENTS</button>
+        <button class="aa-tab" data-aa-tab="withdraw" onclick="atiearnAdminSwitchTab('withdraw')">WITHDRAW</button>
         <button class="aa-tab" data-aa-tab="members" onclick="atiearnAdminSwitchTab('members')">MEMBERS</button>
         <button class="aa-tab" data-aa-tab="tasks" onclick="atiearnAdminSwitchTab('tasks')">TASKS</button>
         <button class="aa-tab" data-aa-tab="activity" onclick="atiearnAdminSwitchTab('activity')">ACTIVITY</button>
         <button class="aa-tab" data-aa-tab="support" onclick="atiearnAdminSwitchTab('support')">SUPPORT</button>
-        <button class="aa-tab" data-aa-tab="withdraw" onclick="atiearnAdminSwitchTab('withdraw')">WITHDRAW</button>
-        <button class="aa-tab" data-aa-tab="payments" onclick="atiearnAdminSwitchTab('payments')">PAYMENTS</button>
       </nav><input id="aaAdminSearch" class="aa-search" type="search" placeholder="Search current section..." oninput="atiearnAdminRenderCurrent()"></div>
       <section class="aa-panel active" data-aa-panel="overview"><h4 class="aa-section-title">Platform snapshot</h4><p class="aa-muted">Live summary loaded from your ATIEARNBD Supabase database.</p><div class="aa-list" id="aaOverviewList"><div class="aa-empty">Loading dashboard data…</div></div></section>
       <section class="aa-panel" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
