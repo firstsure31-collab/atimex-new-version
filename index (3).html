@@ -3465,7 +3465,7 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
   
 /* ATIEARNBD ADMIN PANEL — Supabase RLS protected */
-const atiearnAdminState={tab:"overview",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
+const atiearnAdminState={tab:"members",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
 function atiearnAdminEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function atiearnAdminSetStatus(message,isError=false){const el=document.getElementById("aaAdminStatus");if(el){el.textContent=message;el.style.color=isError?"#fda4af":"#81949e";}}
 function atiearnOpenAdminPanel(){
@@ -3511,7 +3511,7 @@ async function atiearnAdminCreateRedeemCode(event){
  }
 }
 function atiearnAdminSwitchTab(tab){
- if(!["overview","members","tasks","activity","support","withdraw","activation","package","deposit","redeem"].includes(tab))return;
+ if(!["members","support","withdraw","activation","package","deposit","redeem"].includes(tab))return;
  atiearnAdminState.tab=tab;
  if(tab==="withdraw")atiearnAdminState.withdrawMethod="all";
  document.querySelectorAll("#atiearnAdminShell [data-aa-tab]").forEach(b=>b.classList.toggle("active",b.dataset.aaTab===tab));
@@ -3523,51 +3523,26 @@ async function atiearnAdminRefresh(){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){atiearnAdminSetStatus("Admin authorization failed.",true);return;}
  atiearnAdminSetStatus("Refreshing live Supabase data…");
  try{
-  const [members,tasks,activity,support,payments]=await Promise.all([
+  const [members,support,payments]=await Promise.all([
    atiearnSupabase.from("profiles").select("id,full_name,mobile_number,balance,created_at,is_active").order("created_at",{ascending:false}).limit(500),
-   atiearnSupabase.from("tasks").select("code,title,description,category,points,is_active,created_at").order("created_at",{ascending:false}).limit(200),
-   atiearnSupabase.from("activity_ledger").select("id,user_id,event_type,event_key,points,description,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("support_tickets").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200),
    atiearnSupabase.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300)
   ]);
-  for(const result of [members,tasks,activity,support])if(result.error)throw result.error;
+  for(const result of [members,support])if(result.error)throw result.error;
   atiearnAdminState.payments=payments.error?[]:(payments.data||[]);atiearnAdminState.paymentsError=payments.error?(payments.error.message||"payment_requests could not be loaded"):"";
-  atiearnAdminState.members=members.data||[];atiearnAdminState.tasks=tasks.data||[];atiearnAdminState.activity=activity.data||[];atiearnAdminState.support=support.data||[];atiearnAdminState.loaded=true;
-  const totalPoints=atiearnAdminState.activity.reduce((sum,row)=>sum+Number(row.points||0),0);
-  document.getElementById("aaStatMembers").textContent=atiearnAdminState.members.length;
-  document.getElementById("aaStatTasks").textContent=atiearnAdminState.tasks.filter(t=>t.is_active).length;
-  document.getElementById("aaStatPoints").textContent=totalPoints.toLocaleString();
-  document.getElementById("aaStatSupport").textContent=atiearnAdminState.support.filter(t=>t.status==="open"||t.status==="in_progress").length;
-  atiearnAdminRenderCurrent();atiearnAdminRenderOverview();
+  atiearnAdminState.members=members.data||[];atiearnAdminState.support=support.data||[];atiearnAdminState.loaded=true;
+  atiearnAdminRenderCurrent();
   atiearnAdminSetStatus("Database synced • "+new Date().toLocaleTimeString());
  }catch(error){console.error("ATIEARNBD admin database load failed:",error);atiearnAdminSetStatus("Database error: "+(error.message||"Unable to load data"),true);showToast("Admin database load failed: "+(error.message||"Supabase error"));}
 }
-function atiearnAdminRenderOverview(){
- const el=document.getElementById("aaOverviewList");if(!el)return;
- const open=atiearnAdminState.support.filter(t=>t.status==="open").length;
- const recent=atiearnAdminState.activity.slice(0,4);
- el.innerHTML=[
-  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Member records</div><div class="aa-row-meta">Profiles available in the database</div></div><span class="aa-pill">'+atiearnAdminState.members.length+' MEMBERS</span></div>',
-  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Published tasks</div><div class="aa-row-meta">Active tasks visible to members</div></div><span class="aa-pill">'+atiearnAdminState.tasks.filter(t=>t.is_active).length+' ACTIVE</span></div>',
-  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Support queue</div><div class="aa-row-meta">New open tickets awaiting review</div></div><span class="aa-pill">'+open+' OPEN</span></div>',
-  '<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">Recent BDT rewards</div><div class="aa-row-meta">'+(recent.length?recent.map(x=>atiearnAdminEscape(x.description||x.event_type)+" · "+Number(x.points||0)+" BDT").join("<br>"):"No activity recorded yet")+'</div></div><span class="aa-pill">LIVE LEDGER</span></div>'
- ].join("");
-}
 function atiearnAdminRenderCurrent(){
  const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase(),tab=atiearnAdminState.tab;
- if(tab==="overview"){atiearnAdminRenderOverview();return;}
- const map={members:"aaMembersList",tasks:"aaTasksList",activity:"aaActivityList",support:"aaSupportList",withdraw:"aaWithdrawList",activation:"aaActivationList",package:"aaPackageList",deposit:"aaDepositList",redeem:"aaRedeemCodesList"},el=document.getElementById(map[tab]);if(!el)return;
+ const map={members:"aaMembersList",support:"aaSupportList",withdraw:"aaWithdrawList",activation:"aaActivationList",package:"aaPackageList",deposit:"aaDepositList",redeem:"aaRedeemCodesList"},el=document.getElementById(map[tab]);if(!el)return;
  if(tab==="redeem")return;
  if(tab==="withdraw"||tab==="activation"||tab==="package"||tab==="deposit"){atiearnAdminRenderPayments(tab,el,q);return;}
  if(tab==="members"){
   const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Main balance: '+atiearnAdminEscape(atiearnAdminTaka(x.balance))+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><span class="aa-pill" style="color:'+(x.is_active?'#15804d':'#b52f3b')+';background:'+(x.is_active?'#e4f7ec':'#ffeaec')+'">'+(x.is_active?'ACTIVE':'INACTIVE')+'</span></article>').join(""):'<div class="aa-empty">No matching members found.</div>';
- }else if(tab==="tasks"){
-  const rows=atiearnAdminState.tasks.filter(x=>[x.title,x.description,x.code,x.category].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.title)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.code)+' · '+atiearnAdminEscape(x.category)+' · '+Number(x.points)+' BDT<br>'+atiearnAdminEscape(x.description||"")+'</div></div><button class="aa-action '+(x.is_active?"warn":"")+'" onclick="atiearnAdminToggleTask(\''+atiearnAdminEscape(x.code)+'\','+(!x.is_active)+')">'+(x.is_active?"PAUSE TASK":"ACTIVATE")+'</button></article>').join(""):'<div class="aa-empty">No tasks found.</div>';
- }else if(tab==="activity"){
-  const rows=atiearnAdminState.activity.filter(x=>[x.description,x.event_type,x.event_key,x.user_id].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.description||x.event_type)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.event_type)+' · '+atiearnAdminEscape(x.event_key)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+'</div></div><span class="aa-pill">+'+Number(x.points)+' BDT</span></article>').join(""):'<div class="aa-empty">No activity records found.</div>';
  }else if(tab==="support"){
   const rows=atiearnAdminState.support.filter(x=>[x.subject,x.message,x.status,x.user_id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.subject)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.message)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(x.status)+'</div></div><select class="aa-action" aria-label="Ticket status" onchange="atiearnAdminSetTicketStatus(\''+atiearnAdminEscape(x.id)+'\',this.value)"><option value="open" '+(x.status==="open"?"selected":"")+'>OPEN</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>IN PROGRESS</option><option value="closed" '+(x.status==="closed"?"selected":"")+'>CLOSED</option></select></article>').join(""):'<div class="aa-empty">No support tickets found.</div>';
@@ -3695,18 +3670,8 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
       <button class="aa-close" type="button" onclick="atiearnCloseAdminPanel()" aria-label="Close Admin Panel"><i class="fa-solid fa-xmark"></i></button>
     </header>
     <main class="aa-scroll" id="atiearnAdminScroll">
-      <div class="aa-welcome"><div><div class="aa-eyebrow">SYSTEM OVERVIEW</div><h3>Command Center</h3><div class="aa-muted">Your platform activity, members and operations in one place.</div></div><button class="aa-refresh" onclick="atiearnAdminRefresh()"><i class="fa-solid fa-rotate"></i> REFRESH DATA</button></div>
-      <section class="aa-stats">
-        <article class="aa-stat" style="--glow:rgba(16,185,129,.17)"><div class="aa-stat-label">TOTAL MEMBERS</div><div class="aa-stat-value" id="aaStatMembers">—</div><div class="aa-stat-foot">Registered profiles</div></article>
-        <article class="aa-stat" style="--glow:rgba(56,189,248,.15)"><div class="aa-stat-label">ACTIVE TASKS</div><div class="aa-stat-value" id="aaStatTasks">—</div><div class="aa-stat-foot">Published activities</div></article>
-        <article class="aa-stat" style="--glow:rgba(167,139,250,.16)"><div class="aa-stat-label">BDT REWARDS</div><div class="aa-stat-value" id="aaStatPoints">—</div><div class="aa-stat-foot">Recorded BDT rewards</div></article>
-        <article class="aa-stat" style="--glow:rgba(251,191,36,.15)"><div class="aa-stat-label">OPEN SUPPORT</div><div class="aa-stat-value" id="aaStatSupport">—</div><div class="aa-stat-foot">Tickets awaiting action</div></article>
-      </section>
-      <div class="aa-toolbar"><nav class="aa-tabs" aria-label="Admin sections">
-        <button class="aa-tab active" data-aa-tab="overview" onclick="atiearnAdminSwitchTab('overview')">OVERVIEW</button>
-        <button class="aa-tab" data-aa-tab="members" onclick="atiearnAdminSwitchTab('members')">MEMBERS</button>
-        <button class="aa-tab" data-aa-tab="tasks" onclick="atiearnAdminSwitchTab('tasks')">TASKS</button>
-        <button class="aa-tab" data-aa-tab="activity" onclick="atiearnAdminSwitchTab('activity')">ACTIVITY</button>
+      <div class="aa-toolbar"><button class="aa-refresh" onclick="atiearnAdminRefresh()"><i class="fa-solid fa-rotate"></i> REFRESH</button><nav class="aa-tabs" aria-label="Admin sections">
+        <button class="aa-tab active" data-aa-tab="members" onclick="atiearnAdminSwitchTab('members')">MEMBERS</button>
         <button class="aa-tab" data-aa-tab="support" onclick="atiearnAdminSwitchTab('support')">SUPPORT</button>
         <button class="aa-tab" data-aa-tab="withdraw" onclick="atiearnAdminSwitchTab('withdraw')">WITHDRAW</button>
         <button class="aa-tab" data-aa-tab="activation" onclick="atiearnAdminSwitchTab('activation')">ACCOUNT ACTIVATION</button>
@@ -3714,10 +3679,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
         <button class="aa-tab" data-aa-tab="deposit" onclick="atiearnAdminSwitchTab('deposit')">DEPOSITS</button>
         <button class="aa-tab" data-aa-tab="redeem" onclick="atiearnAdminSwitchTab('redeem')">REDEEM CODES</button>
       </nav><input id="aaAdminSearch" class="aa-search" type="search" placeholder="Search current section..." oninput="atiearnAdminRenderCurrent()"></div>
-      <section class="aa-panel active" data-aa-panel="overview"><h4 class="aa-section-title">Platform snapshot</h4><p class="aa-muted">Live summary loaded from your ATIEARNBD Supabase database.</p><div class="aa-list" id="aaOverviewList"><div class="aa-empty">Loading dashboard data…</div></div></section>
-      <section class="aa-panel" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
-      <section class="aa-panel" data-aa-panel="tasks"><h4 class="aa-section-title">Task management</h4><p class="aa-muted">Review task details and turn published tasks on or off.</p><div class="aa-list" id="aaTasksList"><div class="aa-empty">Open this tab to load tasks.</div></div></section>
-      <section class="aa-panel" data-aa-panel="activity"><h4 class="aa-section-title">Activity ledger</h4><p class="aa-muted">Task and daily check-in rewards are credited to the member’s BDT wallet.</p><div class="aa-list" id="aaActivityList"><div class="aa-empty">Open this tab to load activity.</div></div></section>
+      <section class="aa-panel active" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
       <section class="aa-panel" data-aa-panel="support"><h4 class="aa-section-title">Support inbox</h4><p class="aa-muted">Review support tickets and update their status.</p><div class="aa-list" id="aaSupportList"><div class="aa-empty">Open this tab to load tickets.</div></div></section>
       <section class="aa-panel" data-aa-panel="withdraw"><h4 class="aa-section-title">Withdraw requests</h4><p class="aa-muted">Review member withdrawals, copy the account number, and approve or reject pending entries. Members are notified automatically.</p><div class="aa-list" id="aaWithdrawList"><div class="aa-empty">Open this tab to load withdraw requests.</div></div></section>
       <section class="aa-panel" data-aa-panel="activation"><h4 class="aa-section-title">Account activation requests</h4><p class="aa-muted">Only the ৳100 account activation payment requests appear here. Approving a verified request activates the member account.</p><div class="aa-list" id="aaActivationList"><div class="aa-empty">Open this tab to load account activation requests.</div></div></section>
