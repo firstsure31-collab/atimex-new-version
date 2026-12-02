@@ -2309,10 +2309,66 @@
       }
     }
 
+    const ATIEARNBD_BANNED_MESSAGE = "আপনার account টি ban করা হয়েছে। অনুগ্রহ করে আমাদের Support-এ যোগাযোগ করুন।";
+    let atiearnBanStatusCheckPromise = null;
+    let atiearnBanLogoutInProgress = false;
+
+    async function atiearnForceBanLogout() {
+      if (atiearnBanLogoutInProgress) return;
+      atiearnBanLogoutInProgress = true;
+      atiearnManualLogoutInProgress = true;
+      try {
+        const { error } = await atiearnSupabase.auth.signOut({ scope: "local" });
+        if (error) console.warn("Forced local sign-out after ban returned:", error);
+      } catch (error) {
+        console.warn("Forced local sign-out after ban failed:", error);
+      } finally {
+        atiearnShowLoginForExpiredSession(ATIEARNBD_BANNED_MESSAGE);
+        atiearnSetAuthNotice(ATIEARNBD_BANNED_MESSAGE, "error");
+        window.setTimeout(() => {
+          atiearnManualLogoutInProgress = false;
+          atiearnBanLogoutInProgress = false;
+        }, 1200);
+      }
+    }
+
+    async function atiearnCheckBanStatus(userId = atiearnUser?.id) {
+      if (!userId || userId === ATIEARNBD_ADMIN_UID) return false;
+      if (atiearnBanStatusCheckPromise) return atiearnBanStatusCheckPromise;
+
+      const checkPromise = (async () => {
+        try {
+          const { data, error } = await atiearnSupabase.functions.invoke("admin-manage-members", {
+            body: { action: "check_status" }
+          });
+          if (error) throw new Error(await atiearnAdminEdgeError(error));
+          if (atiearnUser?.id === userId &&
+              data?.user?.id === userId &&
+              data?.user?.is_banned === true) {
+            await atiearnForceBanLogout();
+            return true;
+          }
+        } catch (error) {
+          console.warn("Account ban status check failed:", error);
+        }
+        return false;
+      })();
+
+      atiearnBanStatusCheckPromise = checkPromise;
+      try {
+        return await checkPromise;
+      } finally {
+        if (atiearnBanStatusCheckPromise === checkPromise) atiearnBanStatusCheckPromise = null;
+      }
+    }
+
     async function atiearnLoadMemberSafe() {
       if (!atiearnUser) return;
-      if (atiearnMemberLoadPromise) return atiearnMemberLoadPromise;
       const userId = atiearnUser.id;
+      if (atiearnMemberLoadPromise) return atiearnMemberLoadPromise;
+      if (await atiearnCheckBanStatus(userId)) return;
+      if (atiearnUser?.id !== userId) return;
+      if (atiearnMemberLoadPromise) return atiearnMemberLoadPromise;
 
       const loadForCurrentUser = async () => {
         if (atiearnUser?.id !== userId) return;
@@ -2508,7 +2564,9 @@
         document.getElementById("registerPreview")?.classList.remove("show");
         atiearnUpdateScrollLock();
         try {
+          const loggedInUserId = atiearnUser.id;
           await atiearnLoadMemberSafe();
+          if (atiearnUser?.id !== loggedInUserId) return;
           showToast("Login successful.");
         } catch (loadError) {
           showToast("Login হয়েছে, কিন্তু profile data load হয়নি: " + (loadError.message || "Please refresh."));
@@ -3352,6 +3410,7 @@
 
         atiearnUser = session.user;
         atiearnUpdateAdminPanelVisibility();
+        if (await atiearnCheckBanStatus(session.user.id)) return;
         const shouldReloadMember = previousUserId !== session.user.id ||
           !atiearnLastMemberLoadAt || Date.now() - atiearnLastMemberLoadAt > 180000;
         if (shouldReloadMember) await atiearnLoadMemberSafe();
@@ -3370,6 +3429,20 @@
     });
     window.addEventListener("pageshow", () => atiearnResumeAuthAndData());
     window.addEventListener("online", () => atiearnResumeAuthAndData());
+
+    // Check Auth ban status while the member app is open. A banned member is signed out locally.
+    let atiearnBanStatusPollBusy = false;
+    window.setInterval(async () => {
+      const checkedUserId = atiearnUser?.id;
+      if (!checkedUserId || checkedUserId === ATIEARNBD_ADMIN_UID ||
+          document.visibilityState === "hidden" || atiearnBanStatusPollBusy) return;
+      atiearnBanStatusPollBusy = true;
+      try {
+        await atiearnCheckBanStatus(checkedUserId);
+      } finally {
+        atiearnBanStatusPollBusy = false;
+      }
+    }, 10000);
 
     // Keep the Home activation banner and Redeem Code lock in sync after admin approval.
     let atiearnActivationStatusCheckBusy = false;
@@ -3647,7 +3720,7 @@ async function atiearnAdminSetMemberBan(userId,ban){
  if(member.is_banned===ban)return;
  const action=ban?"ban":"unban";
  const warning=ban
-  ?"এই member-কে BAN করলে সে আর নতুন করে login করতে পারবে না। তার existing refresh sessions revoke করা হবে; ইতিমধ্যে issue হওয়া access token expiry পর্যন্ত valid থাকতে পারে।"
+  ?"এই member-কে BAN করলে নতুন Login বন্ধ হবে, refresh sessions revoke হবে এবং খোলা app-গুলো ban status check করে নিজে থেকেই logout হবে।"
   :"এই member-এর BAN তুলে দেওয়া হবে। এরপর সে আবার login করতে পারবে।";
  if(!window.confirm(warning+"\n\n"+(member.full_name||member.email||member.id)))return;
  atiearnAdminSetStatus(ban?"Banning member and revoking sessions…":"Removing member ban…");
