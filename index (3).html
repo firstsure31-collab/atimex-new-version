@@ -184,6 +184,22 @@
     .profile-cover h3 { font: 900 15px 'Plus Jakarta Sans',sans-serif; margin: 0; }
     .profile-cover p { color: #8b919b; font-size: 9px; margin: 5px 0 12px; }
     .verified { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; color: #123a86; background: #e6edf8; border-radius: 30px; font-size: 8px; font-weight: 900; }
+    .verified.is-inactive { color:#a52d37; background:#ffe7e9; border:1px solid #f5c3c8; }
+    .verified.is-active { color:#137847; background:#e3f7ec; border:1px solid #bcebd0; }
+    #activationGate[hidden] { display:none!important; }
+    #activationGate { position:fixed; inset:0; z-index:150; display:flex; align-items:center; justify-content:center; overflow-y:auto; padding:22px 16px; background:rgba(4,13,34,.78); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); }
+    .activation-card { width:min(100%,430px); padding:24px 21px; border:1px solid #f0c9cd; border-radius:25px; background:#fff; box-shadow:0 22px 70px rgba(0,0,0,.28); text-align:center; }
+    .activation-lock-icon { width:58px; height:58px; display:grid; place-items:center; margin:0 auto 13px; border-radius:19px; color:#b52f3a; background:#ffeaec; font-size:24px; }
+    .activation-red-tag { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border-radius:40px; color:#a32e39; background:#fff0f1; font:900 9px 'DM Sans',sans-serif; letter-spacing:.8px; }
+    .activation-card h2 { margin:13px 0 7px; color:#19243a; font:900 22px 'Plus Jakarta Sans',sans-serif; letter-spacing:-.6px; }
+    .activation-card p { margin:0; color:#737d8d; font-size:11px; line-height:1.75; }
+    .activation-fee { margin:18px 0 13px; padding:14px; border:1px solid #f1d4d7; border-radius:16px; background:linear-gradient(130deg,#fff7f7,#fff); }
+    .activation-fee small { display:block; color:#a07175; font-size:8px; font-weight:900; letter-spacing:1px; }
+    .activation-fee strong { display:block; margin-top:3px; color:#b32f3b; font:900 29px 'Plus Jakarta Sans',sans-serif; }
+    .activation-gate-status { margin:10px 0 13px; padding:10px; border-radius:12px; color:#94662a; background:#fff7e8; font-size:10px; line-height:1.6; }
+    .activation-gate-button { width:100%; min-height:48px; border:0; border-radius:14px; color:#fff; background:linear-gradient(115deg,#a92535,#db4550); box-shadow:0 9px 22px rgba(185,45,57,.22); font:900 11px 'DM Sans',sans-serif; letter-spacing:.3px; cursor:pointer; }
+    .activation-gate-button:disabled { cursor:not-allowed; opacity:.72; box-shadow:none; }
+    .activation-security-note { display:block; margin-top:12px; color:#929aa6; font-size:8px; line-height:1.6; }
     .profile-menu { margin-top: 13px; padding: 5px 14px; }
     .menu-row { display: flex; align-items: center; gap: 11px; padding: 13px 0; border-bottom: 1px solid #edf0f3; cursor: pointer; }
     .menu-row:last-child { border: 0; }
@@ -1099,7 +1115,7 @@
         <div class="card profile-cover profile-hero-premium">
           <div class="profile-main-row">
 <button type="button" class="profile-avatar" id="profileAvatarButton" onclick="atiearnPickAvatar()" title="Tap to change profile photo" aria-label="Change profile photo"><img id="profileAvatarImage" alt="Profile picture" hidden><i class="fa-solid fa-user"></i><span class="profile-avatar-camera" aria-hidden="true"><i class="fa-solid fa-camera"></i></span></button>
-            <div class="profile-identity"><h3>MEMBER PROFILE</h3><p><i class="fa-regular fa-envelope"></i> Email not connected yet</p><span class="verified"><i class="fa-solid fa-circle-check"></i> ACCOUNT NOT CONNECTED</span></div>
+            <div class="profile-identity"><h3>MEMBER PROFILE</h3><p><i class="fa-regular fa-envelope"></i> Email not connected yet</p><span class="verified is-inactive" id="profileActivationStatus"><i class="fa-solid fa-circle-exclamation"></i> ACCOUNT INACTIVE</span></div>
             <button class="profile-edit" aria-label="Edit profile" onclick="openProfilePopup('personal')"><i class="fa-solid fa-pen"></i></button>
           </div>
           <div class="profile-divider"></div>
@@ -1318,7 +1334,7 @@
       const adminModal = document.getElementById("atiearnAdminModal");
       const overlayOpen = Boolean(
         document.getElementById("atimexSplash") ||
-        document.querySelector(".auth-screen.show, .modal-backdrop.show, .payment-screen.show") ||
+        document.querySelector(".auth-screen.show, .modal-backdrop.show, .payment-screen.show, #activationGate:not([hidden])") ||
         (adminModal && (adminModal.classList.contains("open") || adminModal.style.display === "flex"))
       );
       const overflow = overlayOpen ? "hidden" : "auto";
@@ -1367,6 +1383,36 @@
       basic:{name:"Basic",price:500,priceLabel:"৳ 500",days:7}
     };
     let paymentContext = {type:"deposit",packageKey:null,method:null,step:"chooser"};
+    function atiearnRenderActivationGate() {
+      const gate=document.getElementById("activationGate");
+      if(!gate)return;
+      const active=Boolean(atiearnUser && atiearnProfile?.is_active===true);
+      gate.hidden=!(atiearnUser && !active);
+      const badge=document.getElementById("profileActivationStatus");
+      if(badge){
+        badge.classList.toggle("is-active",active);
+        badge.classList.toggle("is-inactive",!active);
+        badge.innerHTML=active?'<i class="fa-solid fa-circle-check"></i> ACCOUNT ACTIVE':'<i class="fa-solid fa-circle-exclamation"></i> ACCOUNT INACTIVE';
+      }
+      const message=document.getElementById("activationGateStatus");
+      const button=document.getElementById("activationGateButton");
+      if(message)message.textContent=atiearnActivationPending
+        ?"আপনার ৳100 activation request Admin-এর কাছে pending আছে। যাচাই শেষ হলে account automatically active হবে।"
+        :"৳100 একবার পাঠিয়ে activation request submit করুন। Admin যাচাই করে approve করবেন।";
+      if(button){
+        button.disabled=atiearnActivationPending;
+        button.innerHTML=atiearnActivationPending?'<i class="fa-solid fa-clock"></i> REQUEST SUBMITTED · PENDING':'<i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100';
+      }
+      atiearnUpdateScrollLock();
+    }
+    function atiearnOpenActivationPayment(){
+      if(!atiearnUser){openRegisterPreview();return;}
+      if(atiearnProfile?.is_active===true){showToast("আপনার account ইতিমধ্যে active আছে।");atiearnRenderActivationGate();return;}
+      if(atiearnActivationPending){showToast("আপনার activation request Admin review করছেন।");return;}
+      closeAction();
+      openPaymentMethodsUI("activation");
+    }
+
     function openPaymentMethodsUI(type="deposit",packageKey=null,method=null){
       paymentContext={type,packageKey,method:null,step:"chooser"};
       // Ensure the payment overlay is never hidden behind the account-access screen.
@@ -1377,8 +1423,12 @@
       const subtitle=document.getElementById("paymentChooserSubtitle");
       const summary=document.getElementById("paymentContextCard");
       const depositWrap=document.getElementById("depositAmountWrap");
-      if(depositWrap)depositWrap.hidden=type==="package";
-      if(type==="package" && DEMO_SERVER_PACKAGES[packageKey]){
+      if(depositWrap)depositWrap.hidden=type==="package" || type==="activation";
+      if(type==="activation"){
+        if(title)title.textContent="Account activation";
+        if(amount)amount.textContent="৳ 100";
+        if(subtitle)subtitle.textContent="Account activation-এর জন্য একবার ৳100 পাঠান। Payment যাচাই করে Admin approve করবেন।";
+      }else if(type==="package" && DEMO_SERVER_PACKAGES[packageKey]){
         const pack=DEMO_SERVER_PACKAGES[packageKey];
         if(title)title.textContent=pack.name+" · ৭ দিনের প্যাকেজ";
         if(amount)amount.textContent=pack.priceLabel;
@@ -1405,6 +1455,7 @@
       return "৳ "+Number(value||0).toLocaleString("en-BD");
     }
     function paymentGetAmount(){
+      if(paymentContext.type==="activation") return 100;
       if(paymentContext.type==="package"){
         const pack=DEMO_SERVER_PACKAGES[paymentContext.packageKey];
         return pack?pack.price:null;
@@ -1432,7 +1483,7 @@
     function openPaymentMethod(method){
       const data=DEMO_PAYMENT_METHODS[method];
       if(!data)return;
-      if(paymentContext.type!=="package" && !paymentGetAmount()){showToast("Deposit amount কমপক্ষে ৳ 100 (পূর্ণ সংখ্যা) দিন।");return;}
+      if(paymentContext.type==="deposit" && !paymentGetAmount()){showToast("Deposit amount কমপক্ষে ৳ 100 (পূর্ণ সংখ্যা) দিন।");return;}
       paymentContext.method=method;
       paymentContext.step="detail";
       document.getElementById("paymentChooser").hidden=true;
@@ -1446,7 +1497,11 @@
       const title=document.getElementById("paymentDetailContextTitle");
       const amount=document.getElementById("paymentDetailContextAmount");
       const label=document.getElementById("paymentDetailContextLabel");
-      if(paymentContext.type==="package" && DEMO_SERVER_PACKAGES[paymentContext.packageKey]){
+      if(paymentContext.type==="activation"){
+        title.textContent="Account activation";
+        amount.textContent="৳ 100";
+        label.textContent="ACCOUNT ACTIVATION";
+      }else if(paymentContext.type==="package" && DEMO_SERVER_PACKAGES[paymentContext.packageKey]){
         const p=DEMO_SERVER_PACKAGES[paymentContext.packageKey];
         title.textContent=p.name+" · ৭ দিনের প্যাকেজ";
         amount.textContent=p.priceLabel;
@@ -1499,9 +1554,11 @@
       const trx=(document.getElementById("demoTrxId").value||"").trim().toUpperCase();
       if(!/^01[3-9][0-9]{8}$/.test(sender)){showToast("Sender number হিসেবে ১১ ডিজিট লিখুন।");return;}
       if(!/^[A-Z0-9]{6,20}$/.test(trx)){showToast("একটি valid TrxID লিখুন।");return;}
+      const submittedType=paymentContext.type;
+      const requestType=submittedType==="package"?"package":submittedType==="activation"?"activation":"deposit";
       const row={
         user_id:atiearnUser.id,
-        request_type:paymentContext.type==="package"?"package":"deposit",
+        request_type:requestType,
         payment_method:methodData.name,
         amount:amount,
         sender_number:sender,
@@ -1515,13 +1572,25 @@
       try{
         const {error}=await atiearnSupabase.from("payment_requests").insert(row);
         if(error)throw error;
+        if(submittedType==="activation"){
+          atiearnActivationPending=true;
+          document.getElementById("demoSenderNumber").value="";
+          document.getElementById("demoTrxId").value="";
+          closePaymentScreen();
+          atiearnRenderActivationGate();
+          showToast("Activation request জমা হয়েছে। Admin verification pending.");
+          atiearnLoadMemberSafe().catch(error=>console.warn("Activation status refresh failed:",error));
+          return;
+        }
         status.hidden=false;
         status.innerHTML='<i class="fa-solid fa-circle-check"></i> Request submitted · Status: <b>PENDING</b><br><small>'+atiearnEscapeHtml(methodData.name)+' · '+atiearnFormatTaka(amount)+' · TrxID '+atiearnEscapeHtml(trx)+'<br>Admin যাচাই করার পর approve বা reject হলে notification পাবেন। এখনই কোনো balance credit বা package active হয়নি।</small>';
         document.getElementById("demoSenderNumber").value="";
         document.getElementById("demoTrxId").value="";
         showToast("Request submit হয়েছে · Admin review করবেন।");
       }catch(error){
-        const message=error&&error.code==="23505"?"এই TrxID আগেই submit করা হয়েছে।":((error&&error.message)||"Request submit হয়নি। আবার চেষ্টা করুন।");
+        const message=error&&error.code==="23505"
+          ?(requestType==="activation"?"আপনার activation request আগে থেকেই pending আছে অথবা TrxID ব্যবহার হয়েছে।":"এই TrxID আগেই submit করা হয়েছে।")
+          :((error&&error.message)||"Request submit হয়নি। আবার চেষ্টা করুন।");
         status.hidden=false;
         status.innerHTML='<i class="fa-solid fa-circle-exclamation"></i> Request submit হয়নি · <b>'+atiearnEscapeHtml(message)+'</b>';
         showToast(message);
@@ -1532,6 +1601,32 @@
     }
 
 
+    async function atiearnRedeemRewardCode() {
+      if(!atiearnRequireLogin())return;
+      if(atiearnProfile?.is_active!==true){showToast("Redeem code ব্যবহার করার আগে account active করুন।");return;}
+      const input=document.getElementById("previewRedeemCode");
+      const button=document.getElementById("redeemCodeSubmitBtn");
+      const result=document.getElementById("redeemCodeResult");
+      const code=(input?.value||"").trim().toUpperCase();
+      if(!/^[A-Z0-9-]{4,32}$/.test(code)){if(result){result.hidden=false;result.textContent="৪–৩২ অক্ষরের valid code লিখুন।";}return;}
+      if(button){button.disabled=true;button.textContent="CHECKING CODE...";}
+      if(result){result.hidden=true;result.textContent="";}
+      try{
+        const {data,error}=await atiearnSupabase.rpc("redeem_reward_code",{p_code:code});
+        if(error)throw error;
+        atiearnBalance=Number(data?.balance??atiearnBalance+Number(data?.amount||0));
+        if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
+        atiearnRenderDashboard();
+        if(result){result.hidden=false;result.textContent="সফল! "+atiearnFormatTaka(data?.amount)+" reward আপনার main balance-এ যোগ হয়েছে।";}
+        if(input)input.value="";
+        showToast("Redeem code সফল · "+atiearnFormatTaka(data?.amount)+" credited.");
+      }catch(error){
+        const message=error?.message||"Code যাচাই করা যায়নি।";
+        if(result){result.hidden=false;result.textContent=message;}
+        showToast(message);
+      }finally{if(button){button.disabled=false;button.textContent="REDEEM CODE";}}
+    }
+
     function openProfilePopup(key) {
       const data = {
         personal: { title:"Personal Details", html:'<div class="profile-popup-card"><strong>Member profile</strong><small>Name, email address and profile photo editing will be available after secure account authentication is connected.</small></div>' },
@@ -1541,7 +1636,7 @@
         leaderboard: { title:"Leaderboard", html:'<div class="profile-popup-card"><strong>Top contributors</strong><small>Leaderboard data will appear here when verified activity records are connected.</small></div><div class="popup-empty"><i class="fa-solid fa-trophy"></i><b>Leaderboard is not live yet</b><small>No sample users or rankings are being displayed as real members.</small></div>' },
         vip: { title:"VIP Task", html:'<div class="profile-popup-card"><strong>Premium-style activities</strong><small>Browse optional learning and participation activities. Tasks award BDT rewards that are credited to your main wallet.</small></div><div class="profile-popup-list"><div class="profile-popup-row"><i class="fa-solid fa-user-check"></i><span><b>Complete profile</b><small>Review your member details · ৳10 BDT reward</small></span></div><div class="profile-popup-row"><i class="fa-solid fa-calendar-check"></i><span><b>Daily check-in</b><small>Record your visit · ৳5 BDT reward</small></span></div><div class="profile-popup-row"><i class="fa-solid fa-book-open"></i><span><b>Read member guide</b><small>Learn about account safety · ৳15 BDT reward</small></span></div></div><button class="gbtn full" style="margin-top:12px" onclick="closeAction();switchTab(\'tabTasks\')">View Tasks</button>' },
         network: { title:"My Network", html:'<div class="profile-popup-stats"><div class="profile-popup-stat"><small>TEAM MEMBERS</small><b>0</b></div><div class="profile-popup-stat"><small>ACTIVE REFERRALS</small><b>0</b></div></div><div class="popup-empty"><i class="fa-solid fa-people-group"></i><b>Network is not connected</b><small>Referral links and verified team information will appear after account services are connected.</small></div>' },
-        redeem: { title:"Redeem Code", html:'<div class="profile-popup-card"><strong>Claim a reward</strong><small>Code redemption is not connected yet. No code or cash reward can be claimed at this stage.</small></div><label for="previewRedeemCode" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin:12px 0 5px">REDEEM CODE</label><input id="previewRedeemCode" class="popup-select" type="text" placeholder="Enter your code" autocomplete="off"><button class="gbtn full" onclick="showToast(\'Code redemption is not connected yet.\')">CHECK CODE</button>' },
+        redeem: { title:"Redeem Code", html:'<div class="profile-popup-card"><strong>Exchange your reward code</strong><small>Admin থেকে পাওয়া valid redeem code লিখুন। Code যাচাই হলে reward আপনার main BDT balance-এ যোগ হবে। একটি code এক account-এ একবারই ব্যবহার করা যাবে।</small></div><label for="previewRedeemCode" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin:12px 0 5px">REDEEM CODE</label><input id="previewRedeemCode" class="popup-select" type="text" placeholder="Enter your code" maxlength="32" autocomplete="off" style="text-transform:uppercase"><button class="gbtn full" id="redeemCodeSubmitBtn" onclick="atiearnRedeemRewardCode()">REDEEM CODE</button><div id="redeemCodeResult" class="popup-note" hidden aria-live="polite"></div>' },
         support: { title:"Customer Service", html:'<div class="profile-popup-card"><strong>Support information</strong><small>Support hours, verified contact details and ticket submission will be added when official support channels are ready.</small></div><div class="popup-empty"><i class="fa-solid fa-headset"></i><b>Support contact not configured</b><small>Please do not send personal or payment information to unofficial contacts.</small></div>' },
         app: { title:"ATIEARNBD App", html:'<div class="profile-popup-card"><strong>App-style experience</strong><small>This responsive website is designed to feel like a mobile app. A verified installable app package is not available yet.</small></div><div class="profile-popup-row"><i class="fa-solid fa-mobile-screen-button"></i><span><b>Mobile-friendly layout</b><small>Use the browser menu to add the site to your home screen when supported.</small></span></div>' },
         currency: { title:"Currency", html:'<p>Choose a display preference. This setting does not convert balances or change any underlying amount.</p><label for="profileCurrency" style="display:block;font-size:8px;font-weight:900;color:#8a909a">CURRENCY PREFERENCE</label><select id="profileCurrency" class="popup-select"><option value="BDT">BDT · Bangladeshi Taka</option></select><button class="gbtn full" onclick="saveProfilePreference(\'currency\',\'profileCurrency\')">Save Preference</button>' },
@@ -2055,6 +2150,7 @@
     }
 
     let atiearnProfile = null;
+    let atiearnActivationPending = false;
     let atiearnPoints = 0;
     let atiearnBalance = 0;
     let atiearnCompleted = [];
@@ -2514,16 +2610,18 @@
     async function atiearnLoadMember() {
       if (!atiearnUser) return;
       const userId = atiearnUser.id;
-      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult] = await Promise.all([
-        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance").eq("id", userId).maybeSingle(),
+      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, activationResult] = await Promise.all([
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active").eq("id", userId).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
-        atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", userId).order("created_at",{ascending:false}).limit(100)
+        atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", userId).order("created_at",{ascending:false}).limit(100),
+        atiearnSupabase.from("payment_requests").select("id,status,created_at").eq("user_id",userId).eq("request_type","activation").order("created_at",{ascending:false}).limit(1).maybeSingle()
       ]);
       if (atiearnUser?.id !== userId) return;
-      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult]) if (item.error) throw item.error;
+      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult,activationResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
+      atiearnActivationPending = activationResult.data?.status==="pending";
        atiearnBalance = Number(atiearnProfile?.balance || 0);
        atiearnRenderProfileAvatar(atiearnProfile?.avatar_path || null);
       atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
@@ -2533,10 +2631,8 @@
       if (atiearnProfile) {
         const name = document.querySelector(".profile-identity h3");
         const email = document.querySelector(".profile-identity p");
-        const status = document.querySelector(".profile-identity .verified");
         if (name) name.textContent = atiearnProfile.full_name;
         if (email) email.innerHTML = '<i class="fa-regular fa-envelope"></i> ' + (atiearnUser.email || "");
-        if (status) status.innerHTML = '<i class="fa-solid fa-circle-check"></i> ACCOUNT CONNECTED';
         const welcome = document.querySelector(".welcome-copy h1");
         if (welcome) welcome.innerHTML = 'Welcome, <span style="color:#133f96"></span>';
         const welcomeName = welcome?.querySelector("span");
@@ -2595,6 +2691,7 @@
       if(walletTag)walletTag.textContent="MAIN BALANCE";
       const walletFoot=document.querySelector(".balance-foot");
       if(walletFoot)walletFoot.textContent="Available BDT · withdrawal amount and fee are deducted when requested";
+      atiearnRenderActivationGate();
     }
 
     async function completeDemoTask(id) {
@@ -3200,6 +3297,8 @@
 
           if (event === "SIGNED_OUT") {
             atiearnProfile = null;
+            atiearnActivationPending = false;
+            atiearnRenderActivationGate();
             atiearnRenderProfileAvatar(null);
             atiearnPoints = 0;
             atiearnCompleted = [];
@@ -3264,6 +3363,11 @@
       }
     }
     atiearnInit();
+    window.setInterval(() => {
+      if(document.hidden||!atiearnUser||atiearnProfile?.is_active===true||atiearnMemberLoadPromise)return;
+      if(document.querySelector(".payment-screen.show"))return;
+      atiearnLoadMemberSafe().catch(error=>console.warn("Activation status polling failed:",error));
+    },15000);
 
     updateDemoDashboard();
     updateDemoServers();
@@ -3552,5 +3656,17 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
 })();
 </script>
 
+  <section id="activationGate" hidden role="dialog" aria-modal="true" aria-labelledby="activationGateTitle">
+    <div class="activation-card">
+      <div class="activation-lock-icon"><i class="fa-solid fa-lock"></i></div>
+      <span class="activation-red-tag"><i class="fa-solid fa-circle-exclamation"></i> ACCOUNT INACTIVE</span>
+      <h2 id="activationGateTitle">Account Activation Required</h2>
+      <p>আপনার account এখনো active হয়নি। ATIEARNBD ব্যবহার শুরু করতে একবার ৳100 activation fee পাঠিয়ে payment request submit করুন। Admin payment যাচাই করে approve করলেই account active হবে।</p>
+      <div class="activation-fee"><small>ONE-TIME ACTIVATION FEE</small><strong>৳100</strong></div>
+      <div class="activation-gate-status" id="activationGateStatus" role="status">Activation request submit করলে Admin যাচাই করবেন।</div>
+      <button type="button" class="activation-gate-button" id="activationGateButton" onclick="atiearnOpenActivationPayment()"><i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100</button>
+      <small class="activation-security-note">bKash / Nagad / Rocket / Upay ব্যবহার করে পাঠানো payment-এর sender number ও TrxID দিন। Admin approve না করা পর্যন্ত account inactive থাকবে। PIN বা password কারও সঙ্গে share করবেন না।</small>
+    </div>
+  </section>
 </body>
 </html>
