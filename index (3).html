@@ -839,6 +839,55 @@
 @media(max-width:760px){#atiearnAdminModal{padding:0}#atiearnAdminShell{height:100dvh;border-radius:0;border-left:0;border-right:0}#atiearnAdminShell .aa-head{padding:13px 14px}#atiearnAdminShell .aa-scroll{padding:15px}#atiearnAdminShell .aa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#atiearnAdminShell .aa-stat{padding:13px}#atiearnAdminShell .aa-stat-value{font-size:25px}#atiearnAdminShell .aa-welcome{align-items:flex-start;flex-direction:column}#atiearnAdminShell .aa-toolbar{align-items:stretch;flex-direction:column}#atiearnAdminShell .aa-search{width:100%}#atiearnAdminShell .aa-tabs{width:100%}#atiearnAdminShell .aa-tab{padding:9px 11px}#atiearnAdminShell .aa-row{align-items:flex-start}#atiearnAdminShell .aa-foot{padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){#atiearnAdminModal,#atiearnAdminShell,#atiearnAdminShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+    /* HOME FEATURED IMAGE SLIDER */
+    #homeImageSlider {
+      position:relative; width:100%; margin:0 0 17px; overflow:hidden;
+      border:1px solid #dfe7f3; border-radius:19px; background:#071b45;
+      box-shadow:0 12px 28px rgba(20,48,98,.12);
+    }
+    #homeImageSlider .home-slider-viewport { width:100%; overflow:hidden; }
+    #homeImageSlider .home-slider-track {
+      display:flex; width:100%; transition:transform .68s cubic-bezier(.22,.75,.25,1);
+      will-change:transform;
+    }
+    #homeImageSlider .home-slide {
+      position:relative; flex:0 0 100%; width:100%; aspect-ratio:16 / 9;
+      overflow:hidden; background:linear-gradient(135deg,#071b45,#174ba5);
+    }
+    #homeImageSlider .home-slide img {
+      display:block; width:100%; height:100%; object-fit:cover; object-position:center;
+    }
+    #homeImageSlider .home-slider-arrow {
+      position:absolute; z-index:3; top:calc((100% - 38px) / 2); width:32px; height:32px;
+      display:grid; place-items:center; border:1px solid rgba(255,255,255,.56);
+      border-radius:50%; color:#fff; background:rgba(5,20,54,.48);
+      box-shadow:0 3px 12px rgba(0,0,0,.18); cursor:pointer;
+      backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
+    }
+    #homeImageSlider .home-slider-arrow.prev { left:9px; }
+    #homeImageSlider .home-slider-arrow.next { right:9px; }
+    #homeImageSlider .home-slider-arrow:active { transform:scale(.94); }
+    #homeImageSlider .home-slider-footer {
+      min-height:38px; padding:7px 12px; display:flex; align-items:center;
+      justify-content:space-between; gap:10px; background:#fff;
+    }
+    #homeImageSlider .home-slider-dots { display:flex; align-items:center; gap:6px; }
+    #homeImageSlider .home-slide-dot {
+      width:7px; height:7px; padding:0; border:0; border-radius:20px;
+      background:#c7d2e4; cursor:pointer; transition:width .25s ease,background .25s ease;
+    }
+    #homeImageSlider .home-slide-dot[aria-current="true"] {
+      width:20px; background:#17469d;
+    }
+    #homeImageSlider .home-slider-label {
+      color:#758198; font:800 8px 'DM Sans',sans-serif; letter-spacing:1.05px;
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #homeImageSlider .home-slider-track,
+      #homeImageSlider .home-slide-dot { transition:none!important; }
+    }
+
 </style>
 </head>
 <body>
@@ -876,6 +925,28 @@
             <p>Your activity, verified rewards and account updates.</p>
           </div>
           <button class="avatar" aria-label="Open profile" onclick="switchTab('tabProfile')"><i class="fa-solid fa-user"></i></button>
+        </div>
+
+        <div class="home-image-slider card" id="homeImageSlider" role="region" aria-label="ATIEARNBD featured images" aria-roledescription="carousel">
+          <div class="home-slider-viewport">
+            <div class="home-slider-track">
+              <div class="home-slide"><img src="./938382628_2318695122197234_2690878316965785872_n.jpg" alt="ATIEARNBD featured image 1" fetchpriority="high" decoding="async"></div>
+              <div class="home-slide"><img src="./942446509_1110311368500078_1912464286495418734_n.jpg" alt="ATIEARNBD featured image 2" loading="lazy" decoding="async"></div>
+              <div class="home-slide"><img src="./ATIEARNBD%20Google%20Server%20Earnings%20Thumbnail.png" alt="ATIEARNBD Google Server featured image" loading="lazy" decoding="async"></div>
+              <div class="home-slide"><img src="./Google%20Server%20Earnings%20Thumbnail.png" alt="ATIEARNBD earnings featured image" loading="lazy" decoding="async"></div>
+            </div>
+          </div>
+          <button class="home-slider-arrow prev" type="button" aria-label="Previous image" onclick="atiearnHomeSliderMove(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="home-slider-arrow next" type="button" aria-label="Next image" onclick="atiearnHomeSliderMove(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          <div class="home-slider-footer">
+            <div class="home-slider-dots" aria-label="Choose featured image">
+              <button class="home-slide-dot" type="button" aria-label="Show image 1" aria-current="true"></button>
+              <button class="home-slide-dot" type="button" aria-label="Show image 2" aria-current="false"></button>
+              <button class="home-slide-dot" type="button" aria-label="Show image 3" aria-current="false"></button>
+              <button class="home-slide-dot" type="button" aria-label="Show image 4" aria-current="false"></button>
+            </div>
+            <span class="home-slider-label">FEATURED · ATIEARNBD</span>
+          </div>
         </div>
         <div class="dash-hero">
           <div class="dash-hero-top"><span class="dash-hero-kicker">VERIFIED REWARDS BALANCE</span><span class="dash-status">ACCOUNT OVERVIEW</span></div>
@@ -3412,6 +3483,47 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
     <footer class="aa-foot"><span>ATIEARNBD • ADMIN WORKSPACE</span><span>RLS PROTECTED · LIVE DATABASE</span></footer>
   </div>
 </div>
+
+
+<script>
+(() => {
+  const slider = document.getElementById("homeImageSlider");
+  if (!slider) return;
+
+  const track = slider.querySelector(".home-slider-track");
+  const slides = Array.from(slider.querySelectorAll(".home-slide"));
+  const dots = Array.from(slider.querySelectorAll(".home-slide-dot"));
+  if (!track || slides.length !== 4 || dots.length !== slides.length) return;
+
+  let activeIndex = 0;
+  const reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function showSlide(index) {
+    activeIndex = (index + slides.length) % slides.length;
+    track.style.transform = "translateX(-" + (activeIndex * 100) + "%)";
+    slides.forEach((slide, i) => {
+      slide.setAttribute("aria-hidden", i === activeIndex ? "false" : "true");
+    });
+    dots.forEach((dot, i) => {
+      dot.setAttribute("aria-current", i === activeIndex ? "true" : "false");
+    });
+  }
+
+  window.atiearnHomeSliderMove = (direction) => showSlide(activeIndex + direction);
+  dots.forEach((dot, index) => {
+    dot.addEventListener("click", () => showSlide(index));
+  });
+  showSlide(0);
+
+  if (!reducedMotion) {
+    window.setInterval(() => {
+      const homeTab = document.getElementById("tabHome");
+      if (document.hidden || slider.matches(":hover") || (homeTab && !homeTab.classList.contains("active"))) return;
+      showSlide(activeIndex + 1);
+    }, 4500);
+  }
+})();
+</script>
 
 <script>
 (() => {
