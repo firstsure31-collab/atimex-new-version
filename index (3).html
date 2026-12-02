@@ -3359,12 +3359,14 @@
     window.setInterval(async () => {
       if (!atiearnUser || !atiearnProfile || atiearnProfile.is_active === true ||
           document.visibilityState === "hidden" || atiearnActivationStatusCheckBusy) return;
+      const activationCheckUserId = atiearnUser.id;
       atiearnActivationStatusCheckBusy = true;
       try {
         const {data,error} = await atiearnSupabase.from("profiles")
-          .select("is_active").eq("id",atiearnUser.id).maybeSingle();
+          .select("is_active").eq("id",activationCheckUserId).maybeSingle();
         if (error) throw error;
-        if (data?.is_active === true && atiearnProfile) {
+        if (atiearnUser?.id === activationCheckUserId && atiearnProfile?.id === activationCheckUserId &&
+            data?.is_active === true) {
           atiearnProfile = {...atiearnProfile,is_active:true};
           atiearnActivationPending = false;
           atiearnRenderDashboard();
