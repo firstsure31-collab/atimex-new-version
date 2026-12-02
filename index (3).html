@@ -3536,6 +3536,19 @@ function atiearnAdminSwitchTab(tab){
  const search=document.getElementById("aaAdminSearch");if(search)search.value="";
  atiearnAdminRenderCurrent();
 }
+async function atiearnAdminEdgeError(error){
+ let message=error?.message||"Edge Function request failed.";
+ const response=error?.context;
+ if(response&&typeof response.clone==="function"){
+  try{
+   const payload=await response.clone().json();
+   if(payload?.error)message=String(payload.error)+(payload.stage?" ["+payload.stage+"]":"");
+  }catch(_){
+   try{const text=await response.clone().text();if(text)message=text.slice(0,500);}catch(__){}
+  }
+ }
+ return message;
+}
 async function atiearnAdminRefresh(){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){atiearnAdminSetStatus("Admin authorization failed.",true);return;}
  atiearnAdminSetStatus("Refreshing live Supabase data…");
@@ -3549,7 +3562,7 @@ async function atiearnAdminRefresh(){
    atiearnSupabase.from("payment_requests").select("id",{count:"exact",head:true}).eq("status","approved"),
    atiearnSupabase.from("payment_requests").select("id",{count:"exact",head:true}).eq("status","rejected")
   ]);
-  if(memberList.error)throw memberList.error;
+  if(memberList.error)throw new Error(await atiearnAdminEdgeError(memberList.error));
   if(memberList.data?.error)throw new Error(memberList.data.error);
   if(!memberList.data?.ok||!Array.isArray(memberList.data.users))throw new Error("Member list response was invalid.");
   if(support.error)throw support.error;
@@ -3616,7 +3629,7 @@ async function atiearnAdminSetMemberActive(userId,active){
   const {data,error}=await atiearnSupabase.functions.invoke("admin-manage-members",{
    body:{action:"set_active",user_id:userId,is_active:active}
   });
-  if(error)throw error;
+  if(error)throw new Error(await atiearnAdminEdgeError(error));
   if(data?.error||!data?.ok)throw new Error(data?.error||"Account status update was not confirmed.");
   atiearnAdminState.members=atiearnAdminState.members.map(x=>String(x.id)===String(userId)?{...x,is_active:data.user?.is_active===true}:x);
   atiearnAdminRenderCurrent();
@@ -3642,7 +3655,7 @@ async function atiearnAdminSetMemberBan(userId,ban){
   const {data,error}=await atiearnSupabase.functions.invoke("admin-manage-members",{
    body:{action,user_id:userId}
   });
-  if(error)throw error;
+  if(error)throw new Error(await atiearnAdminEdgeError(error));
   if(data?.error||!data?.ok)throw new Error(data?.error||"Ban status update was not confirmed.");
   atiearnAdminState.members=atiearnAdminState.members.map(x=>String(x.id)===String(userId)?{
    ...x,is_banned:data.user?.is_banned===true,banned_until:data.user?.banned_until||null
