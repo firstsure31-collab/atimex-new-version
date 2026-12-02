@@ -861,6 +861,18 @@
 #atiearnAdminShell .aa-action{padding:8px 10px;border:1px solid rgba(83,220,169,.2);border-radius:10px;color:#8debc8;background:rgba(16,185,129,.08);font-size:9px;font-weight:900;cursor:pointer;white-space:nowrap}
 #atiearnAdminShell .aa-action.warn{border-color:rgba(251,191,36,.25);color:#fcd58a;background:rgba(245,158,11,.08)}
 #atiearnAdminShell .aa-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex:0 0 auto}
+#atiearnAdminShell .aa-member-controls{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 0 auto;max-width:48%}
+#atiearnAdminShell .aa-member-status{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+#atiearnAdminShell .aa-member-status .aa-pill{font-size:7px;padding:5px 7px}
+#atiearnAdminShell .aa-member-status .is-inactive{color:#fca5a5;border-color:rgba(248,113,113,.25);background:rgba(248,113,113,.09)}
+#atiearnAdminShell .aa-member-status .is-banned{color:#fecaca;border-color:rgba(248,113,113,.42);background:rgba(185,28,28,.2)}
+#atiearnAdminShell .aa-member-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+@media(max-width:560px){
+ #atiearnAdminShell .aa-row{align-items:flex-start;flex-wrap:wrap}
+ #atiearnAdminShell .aa-member-controls{width:100%;max-width:none;align-items:flex-start}
+ #atiearnAdminShell .aa-member-status,#atiearnAdminShell .aa-member-actions{justify-content:flex-start}
+}
+
 #atiearnAdminShell .aa-withdraw-methods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0 13px}
 #atiearnAdminShell .aa-method-tab{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 6px;border:1px solid rgba(255,255,255,.09);border-radius:11px;color:#91a2ac;background:rgba(255,255,255,.035);font-size:9px;font-weight:900;cursor:pointer}
 #atiearnAdminShell .aa-method-tab span{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:rgba(255,255,255,.08);font-size:8px}
@@ -2510,6 +2522,11 @@
           );
           atiearnSetResendVisible(true);
           showToast("আগে email confirmation সম্পন্ন করুন।");
+        } else if (error?.code === "user_banned" || /user is banned|user_banned|account.*banned/i.test(String(error?.message||""))) {
+          const bannedMessage="আপনার account টি ban করা হয়েছে। অনুগ্রহ করে আমাদের Support-এ যোগাযোগ করুন।";
+          atiearnSetAuthNotice(bannedMessage,"error");
+          atiearnSetResendVisible(false);
+          showToast(bannedMessage);
         } else {
           atiearnSetAuthNotice(error?.message || "Login করা যায়নি। Email ও password আবার দেখুন।", "error");
           showToast(error?.message || "Login failed. Email ও password যাচাই করুন।");
@@ -3465,7 +3482,7 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
   
 /* ATIEARNBD ADMIN PANEL — Supabase RLS protected */
-const atiearnAdminState={tab:"members",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",loaded:false};
+const atiearnAdminState={tab:"members",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",counts:{members:0,payments:0,approved:0,rejected:0},loaded:false};
 function atiearnAdminEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function atiearnAdminSetStatus(message,isError=false){const el=document.getElementById("aaAdminStatus");if(el){el.textContent=message;el.style.color=isError?"#fda4af":"#81949e";}}
 function atiearnOpenAdminPanel(){
@@ -3523,14 +3540,40 @@ async function atiearnAdminRefresh(){
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){atiearnAdminSetStatus("Admin authorization failed.",true);return;}
  atiearnAdminSetStatus("Refreshing live Supabase data…");
  try{
-  const [members,support,payments]=await Promise.all([
-   atiearnSupabase.from("profiles").select("id,full_name,mobile_number,balance,created_at,is_active").order("created_at",{ascending:false}).limit(500),
+  const [memberList,support,payments,memberCount,requestCount,approvedCount,rejectedCount]=await Promise.all([
+   atiearnSupabase.functions.invoke("admin-manage-members",{body:{action:"list"}}),
    atiearnSupabase.from("support_tickets").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200),
-   atiearnSupabase.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300)
+   atiearnSupabase.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300),
+   atiearnSupabase.from("profiles").select("id",{count:"exact",head:true}),
+   atiearnSupabase.from("payment_requests").select("id",{count:"exact",head:true}),
+   atiearnSupabase.from("payment_requests").select("id",{count:"exact",head:true}).eq("status","approved"),
+   atiearnSupabase.from("payment_requests").select("id",{count:"exact",head:true}).eq("status","rejected")
   ]);
-  for(const result of [members,support])if(result.error)throw result.error;
-  atiearnAdminState.payments=payments.error?[]:(payments.data||[]);atiearnAdminState.paymentsError=payments.error?(payments.error.message||"payment_requests could not be loaded"):"";
-  atiearnAdminState.members=members.data||[];atiearnAdminState.support=support.data||[];atiearnAdminState.loaded=true;
+  if(memberList.error)throw memberList.error;
+  if(memberList.data?.error)throw new Error(memberList.data.error);
+  if(!memberList.data?.ok||!Array.isArray(memberList.data.users))throw new Error("Member list response was invalid.");
+  if(support.error)throw support.error;
+  atiearnAdminState.payments=payments.error?[]:(payments.data||[]);
+  atiearnAdminState.paymentsError=payments.error?(payments.error.message||"payment_requests could not be loaded"):"";
+  atiearnAdminState.members=memberList.data.users||[];
+  atiearnAdminState.support=support.data||[];
+  atiearnAdminState.counts={
+   members:memberCount.error?(memberList.data.totals?.total??atiearnAdminState.members.length):(memberCount.count??0),
+   payments:requestCount.error?null:(requestCount.count??0),
+   approved:approvedCount.error?null:(approvedCount.count??0),
+   rejected:rejectedCount.error?null:(rejectedCount.count??0)
+  };
+  const stats={
+   aaStatMembers:atiearnAdminState.counts.members,
+   aaStatPaymentRequests:atiearnAdminState.counts.payments,
+   aaStatApproved:atiearnAdminState.counts.approved,
+   aaStatRejected:atiearnAdminState.counts.rejected
+  };
+  Object.entries(stats).forEach(([id,value])=>{
+   const el=document.getElementById(id);
+   if(el)el.textContent=value===null||value===undefined?"—":Number(value).toLocaleString("en-BD");
+  });
+  atiearnAdminState.loaded=true;
   atiearnAdminRenderCurrent();
   atiearnAdminSetStatus("Database synced • "+new Date().toLocaleTimeString());
  }catch(error){console.error("ATIEARNBD admin database load failed:",error);atiearnAdminSetStatus("Database error: "+(error.message||"Unable to load data"),true);showToast("Admin database load failed: "+(error.message||"Supabase error"));}
@@ -3541,11 +3584,75 @@ function atiearnAdminRenderCurrent(){
  if(tab==="redeem")return;
  if(tab==="withdraw"||tab==="activation"||tab==="package"||tab==="deposit"){atiearnAdminRenderPayments(tab,el,q);return;}
  if(tab==="members"){
-  const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.id].join(" ").toLowerCase().includes(q));
-  el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Main balance: '+atiearnAdminEscape(atiearnAdminTaka(x.balance))+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><span class="aa-pill" style="color:'+(x.is_active?'#15804d':'#b52f3b')+';background:'+(x.is_active?'#e4f7ec':'#ffeaec')+'">'+(x.is_active?'ACTIVE':'INACTIVE')+'</span></article>').join(""):'<div class="aa-empty">No matching members found.</div>';
+  const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.email,x.id].join(" ").toLowerCase().includes(q));
+  el.innerHTML=rows.length?rows.map(x=>{
+   const id=atiearnAdminEscape(String(x.id)).replace(/'/g,"");
+   const active=x.is_active===true,banned=x.is_banned===true,isAdmin=x.is_admin===true;
+   const activeButton=active
+    ?'<button class="aa-action warn" type="button" onclick="atiearnAdminSetMemberActive(\''+id+'\',false)">SET INACTIVE</button>'
+    :'<button class="aa-action" type="button" onclick="atiearnAdminSetMemberActive(\''+id+'\',true)">SET ACTIVE</button>';
+   const banButton=banned
+    ?'<button class="aa-action" type="button" onclick="atiearnAdminSetMemberBan(\''+id+'\',false)">UNBAN</button>'
+    :'<button class="aa-action warn" type="button" onclick="atiearnAdminSetMemberBan(\''+id+'\',true)">BAN</button>';
+   return '<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.full_name||"Member")+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.email||"No email")+'<br>'+atiearnAdminEscape(x.mobile_number||"No mobile number")+'<br>'+atiearnAdminEscape(x.id)+'<br>Main balance: '+atiearnAdminEscape(atiearnAdminTaka(x.balance))+'<br>Joined '+new Date(x.created_at).toLocaleDateString()+'</div></div><div class="aa-member-controls"><div class="aa-member-status"><span class="aa-pill '+(active?"":"is-inactive")+'">ACCOUNT '+(active?"ACTIVE":"INACTIVE")+'</span><span class="aa-pill '+(banned?"is-banned":"")+'">'+(banned?"LOGIN BANNED":"LOGIN ENABLED")+'</span></div>'+(isAdmin?'<span class="aa-pill">ADMIN ACCOUNT</span>':'<div class="aa-member-actions">'+activeButton+banButton+'</div>')+'</div></article>';
+  }).join(""):'<div class="aa-empty">No matching members found.</div>';
  }else if(tab==="support"){
   const rows=atiearnAdminState.support.filter(x=>[x.subject,x.message,x.status,x.user_id].join(" ").toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(x.subject)+'</div><div class="aa-row-meta">'+atiearnAdminEscape(x.message)+'<br>User: '+atiearnAdminEscape(x.user_id)+'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(x.status)+'</div></div><select class="aa-action" aria-label="Ticket status" onchange="atiearnAdminSetTicketStatus(\''+atiearnAdminEscape(x.id)+'\',this.value)"><option value="open" '+(x.status==="open"?"selected":"")+'>OPEN</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>IN PROGRESS</option><option value="closed" '+(x.status==="closed"?"selected":"")+'>CLOSED</option></select></article>').join(""):'<div class="aa-empty">No support tickets found.</div>';
+ }
+}
+async function atiearnAdminSetMemberActive(userId,active){
+ if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID||!userId||typeof active!=="boolean")return;
+ const member=atiearnAdminState.members.find(x=>String(x.id)===String(userId));
+ if(!member||member.is_admin){showToast("এই account-এর status পরিবর্তন করা যাবে না।");return;}
+ if(member.is_active===active)return;
+ const label=active?"ACTIVE":"INACTIVE";
+ if(!window.confirm((active?"এই member account ACTIVE করবেন?":"এই member account INACTIVE করবেন?")+"\n"+(member.full_name||member.email||member.id)))return;
+ atiearnAdminSetStatus("Updating account status…");
+ try{
+  const {data,error}=await atiearnSupabase.functions.invoke("admin-manage-members",{
+   body:{action:"set_active",user_id:userId,is_active:active}
+  });
+  if(error)throw error;
+  if(data?.error||!data?.ok)throw new Error(data?.error||"Account status update was not confirmed.");
+  atiearnAdminState.members=atiearnAdminState.members.map(x=>String(x.id)===String(userId)?{...x,is_active:data.user?.is_active===true}:x);
+  atiearnAdminRenderCurrent();
+  atiearnAdminSetStatus("Member account set to "+label+".");
+  showToast((member.full_name||"Member")+" account "+label+".");
+ }catch(error){
+  atiearnAdminSetStatus("Account status update failed: "+(error.message||"Unknown error"),true);
+  showToast("Account status update failed: "+(error.message||"Unknown error"));
+ }
+}
+async function atiearnAdminSetMemberBan(userId,ban){
+ if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID||!userId||typeof ban!=="boolean")return;
+ const member=atiearnAdminState.members.find(x=>String(x.id)===String(userId));
+ if(!member||member.is_admin){showToast("Administrator account cannot be banned.");return;}
+ if(member.is_banned===ban)return;
+ const action=ban?"ban":"unban";
+ const warning=ban
+  ?"এই member-কে BAN করলে সে আর নতুন করে login করতে পারবে না। তার existing refresh sessions revoke করা হবে; ইতিমধ্যে issue হওয়া access token expiry পর্যন্ত valid থাকতে পারে।"
+  :"এই member-এর BAN তুলে দেওয়া হবে। এরপর সে আবার login করতে পারবে।";
+ if(!window.confirm(warning+"\n\n"+(member.full_name||member.email||member.id)))return;
+ atiearnAdminSetStatus(ban?"Banning member and revoking sessions…":"Removing member ban…");
+ try{
+  const {data,error}=await atiearnSupabase.functions.invoke("admin-manage-members",{
+   body:{action,user_id:userId}
+  });
+  if(error)throw error;
+  if(data?.error||!data?.ok)throw new Error(data?.error||"Ban status update was not confirmed.");
+  atiearnAdminState.members=atiearnAdminState.members.map(x=>String(x.id)===String(userId)?{
+   ...x,is_banned:data.user?.is_banned===true,banned_until:data.user?.banned_until||null
+  }:x);
+  atiearnAdminRenderCurrent();
+  atiearnAdminSetStatus(ban
+   ?"Member banned • "+Number(data.sessions_revoked||0)+" refresh session(s) revoked."
+   :"Member unbanned • login access restored.");
+  showToast(ban?"Member banned; new logins are blocked.":"Member unbanned; login restored.");
+ }catch(error){
+  atiearnAdminSetStatus("Ban update failed: "+(error.message||"Unknown error"),true);
+  showToast("Ban update failed: "+(error.message||"Unknown error"));
+  atiearnAdminRefresh();
  }
 }
 function atiearnAdminTaka(v){return "৳ "+Number(v||0).toLocaleString("en-BD");}
@@ -3670,6 +3777,12 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
       <button class="aa-close" type="button" onclick="atiearnCloseAdminPanel()" aria-label="Close Admin Panel"><i class="fa-solid fa-xmark"></i></button>
     </header>
     <main class="aa-scroll" id="atiearnAdminScroll">
+      <section class="aa-stats" aria-label="Live admin summary">
+        <article class="aa-stat" style="--glow:rgba(16,185,129,.17)"><div class="aa-stat-label">TOTAL MEMBERS</div><div class="aa-stat-value" id="aaStatMembers">—</div><div class="aa-stat-foot">Registered accounts</div></article>
+        <article class="aa-stat" style="--glow:rgba(56,189,248,.15)"><div class="aa-stat-label">TOTAL PAYMENT REQUESTS</div><div class="aa-stat-value" id="aaStatPaymentRequests">—</div><div class="aa-stat-foot">All request types</div></article>
+        <article class="aa-stat" style="--glow:rgba(52,211,153,.16)"><div class="aa-stat-label">TOTAL APPROVED</div><div class="aa-stat-value" id="aaStatApproved">—</div><div class="aa-stat-foot">Approved requests</div></article>
+        <article class="aa-stat" style="--glow:rgba(248,113,113,.15)"><div class="aa-stat-label">TOTAL REJECTED REQUESTS</div><div class="aa-stat-value" id="aaStatRejected">—</div><div class="aa-stat-foot">Rejected requests</div></article>
+      </section>
       <div class="aa-toolbar"><button class="aa-refresh" onclick="atiearnAdminRefresh()"><i class="fa-solid fa-rotate"></i> REFRESH</button><nav class="aa-tabs" aria-label="Admin sections">
         <button class="aa-tab active" data-aa-tab="members" onclick="atiearnAdminSwitchTab('members')">MEMBERS</button>
         <button class="aa-tab" data-aa-tab="support" onclick="atiearnAdminSwitchTab('support')">SUPPORT</button>
