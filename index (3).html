@@ -560,6 +560,23 @@
     .dash-status::before { content:""; width:6px; height:6px; border-radius:50%; background:#8dbaff; box-shadow:0 0 0 4px rgba(141, 186, 255,.12); }
     .dash-balance { margin:12px 0 2px; color:#fff; font:900 31px 'Plus Jakarta Sans',sans-serif; letter-spacing:-1.25px; }
     .dash-balance-note { color:rgba(236, 244, 255,.72); font-size:8px; }
+    .home-activation-panel { display:grid; gap:10px; }
+    .home-activation-panel[hidden], #homeAccountOverview[hidden] { display:none!important; }
+    .home-activation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .home-activation-tag { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid rgba(255,220,222,.38); border-radius:30px; color:#ffe4e6; background:rgba(255,255,255,.12); font-size:8px; font-weight:900; letter-spacing:.6px; }
+    .home-activation-once { color:rgba(235,243,255,.7); font-size:7px; font-weight:900; letter-spacing:.8px; }
+    .home-activation-title { margin:2px 0 0; color:#fff; font:900 19px 'Plus Jakarta Sans',sans-serif; letter-spacing:-.35px; }
+    .home-activation-copy { margin:0; color:rgba(239,245,255,.82); font-size:9px; line-height:1.7; }
+    .home-activation-price { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; border:1px solid rgba(235,242,255,.22); border-radius:14px; background:rgba(255,255,255,.10); }
+    .home-activation-price small { display:block; color:rgba(239,245,255,.72); font-size:7px; font-weight:900; letter-spacing:.8px; }
+    .home-activation-price strong { display:block; margin-top:2px; color:#fff; font:900 26px 'Plus Jakarta Sans',sans-serif; }
+    .home-activation-price > span { color:rgba(239,245,255,.75); font-size:8px; text-align:right; }
+    .home-activation-status { padding:9px 11px; border:1px solid rgba(255,224,174,.28); border-radius:11px; color:#fff0cf; background:rgba(255,207,120,.12); font-size:9px; line-height:1.55; }
+    .home-activation-button { width:100%; min-height:44px; border:0; border-radius:13px; color:#a52b38; background:#fff; box-shadow:0 8px 20px rgba(0,0,0,.14); font:900 10px 'DM Sans',sans-serif; cursor:pointer; }
+    .home-activation-button:disabled { opacity:.75; cursor:default; }
+    .home-activation-note { color:rgba(239,245,255,.68); font-size:7px; line-height:1.6; text-align:center; }
+    .dash-status.is-account-active::before { background:#54e7a1; box-shadow:0 0 0 4px rgba(84,231,161,.14); }
+    .profile-soon.is-locked { color:#a52d37; background:#fff0f1; border-color:#f2c9cd; }
     .dash-hero-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:18px; }
     .dash-hero-actions button { min-height:39px; border:1px solid rgba(255, 255, 255,.24); border-radius:12px; background:rgba(255, 255, 255,.14); color:white; font:800 9px 'DM Sans',sans-serif; cursor:pointer; backdrop-filter:blur(8px); }
     .dash-hero-actions button:first-child { background:#fff; color:#082e7b; border-color:#fff; box-shadow:0 5px 15px rgba(0, 0, 0,.08); }
@@ -964,13 +981,30 @@
             <span class="home-slider-label">FEATURED · ATIEARNBD</span>
           </div>
         </div>
-        <div class="dash-hero">
-          <div class="dash-hero-top"><span class="dash-hero-kicker">VERIFIED REWARDS BALANCE</span><span class="dash-status">ACCOUNT OVERVIEW</span></div>
-          <div class="dash-balance">৳ 0.00</div>
-          <div class="dash-balance-note">Illustrative balance · Live wallet connection pending</div>
-          <div class="dash-hero-actions">
-            <button onclick="switchTab('tabTasks')"><i class="fa-solid fa-list-check"></i> EXPLORE TASKS</button>
-            <button onclick="switchTab('tabWallet')"><i class="fa-solid fa-wallet"></i> OPEN WALLET</button>
+        <div class="dash-hero" id="homeAccountCard">
+          <div id="homeAccountOverview">
+            <div class="dash-hero-top"><span class="dash-hero-kicker">MAIN WALLET BALANCE</span><span class="dash-status" id="homeAccountStatus">ACCOUNT OVERVIEW</span></div>
+            <div class="dash-balance">৳ 0.00</div>
+            <div class="dash-balance-note">Your current main BDT wallet balance</div>
+            <div class="dash-hero-actions">
+              <button onclick="switchTab('tabTasks')"><i class="fa-solid fa-list-check"></i> EXPLORE TASKS</button>
+              <button onclick="switchTab('tabWallet')"><i class="fa-solid fa-wallet"></i> OPEN WALLET</button>
+            </div>
+          </div>
+          <div id="homeActivationBanner" class="home-activation-panel" hidden aria-live="polite">
+            <div class="home-activation-head">
+              <span class="home-activation-tag"><i class="fa-solid fa-circle-exclamation"></i> ACCOUNT INACTIVE</span>
+              <span class="home-activation-once">ONE-TIME ACTIVATION</span>
+            </div>
+            <h2 class="home-activation-title">Account Activation Required</h2>
+            <p class="home-activation-copy">আপনি app-এর অন্য section ঘুরে দেখতে পারবেন। Account active করতে একবার ৳100 activation payment request submit করুন। Admin যাচাই করে approve করলে account active হবে।</p>
+            <div class="home-activation-price">
+              <div><small>ONE-TIME ACTIVATION FEE</small><strong>৳100</strong></div>
+              <span>Admin approval required</span>
+            </div>
+            <div class="home-activation-status" id="homeActivationStatus">৳100 পাঠিয়ে payment details submit করুন।</div>
+            <button type="button" class="home-activation-button" id="homeActivationButton" onclick="atiearnOpenActivationPayment()"><i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100</button>
+            <small class="home-activation-note">bKash / Nagad / Rocket / Upay দিয়ে payment করুন। Admin approve না করা পর্যন্ত account inactive থাকবে। PIN বা password share করবেন না।</small>
           </div>
         </div>
         <div class="dash-metrics">
@@ -1148,7 +1182,7 @@
           <button class="service-row" onclick="openProfilePopup('leaderboard')"><span class="service-icon gold"><i class="fa-solid fa-trophy"></i></span><span class="service-copy"><b>Leaderboard</b><small>ATIEARNBD top contributors</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('vip')"><span class="service-icon violet"><i class="fa-solid fa-bolt"></i></span><span class="service-copy"><b>VIP Task</b><small>Premium-style activity tasks</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>My Network</b><small>Referral team details</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('redeem')"><span class="service-icon blue"><i class="fa-solid fa-ticket"></i></span><span class="service-copy"><b>Redeem Code</b><small>Claim bonus rewards</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" id="redeemCodeServiceRow" onclick="openProfilePopup('redeem')"><span class="service-icon blue"><i class="fa-solid fa-ticket"></i></span><span class="service-copy"><b>Redeem Code</b><small id="redeemCodeSubtitle">Claim bonus rewards</small></span><span class="profile-soon is-locked" id="redeemCodeLockedBadge" hidden><i class="fa-solid fa-lock"></i> LOCKED</span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
 
         <div class="profile-menu-heading"><span>Support & Security</span><small>HELP & PREFERENCES</small></div>
@@ -1334,7 +1368,7 @@
       const adminModal = document.getElementById("atiearnAdminModal");
       const overlayOpen = Boolean(
         document.getElementById("atimexSplash") ||
-        document.querySelector(".auth-screen.show, .modal-backdrop.show, .payment-screen.show, #activationGate:not([hidden])") ||
+        document.querySelector(".auth-screen.show, .modal-backdrop.show, .payment-screen.show") ||
         (adminModal && (adminModal.classList.contains("open") || adminModal.style.display === "flex"))
       );
       const overflow = overlayOpen ? "hidden" : "auto";
@@ -1385,24 +1419,40 @@
     let paymentContext = {type:"deposit",packageKey:null,method:null,step:"chooser"};
     function atiearnRenderActivationGate() {
       const gate=document.getElementById("activationGate");
-      if(!gate)return;
+      // Activation is shown inside the Home Account Overview card, never as a blocking overlay.
+      if(gate)gate.hidden=true;
       const active=Boolean(atiearnUser && atiearnProfile?.is_active===true);
-      gate.hidden=!(atiearnUser && !active);
+      const showActivation=Boolean(atiearnUser && atiearnProfile && !active);
+      const banner=document.getElementById("homeActivationBanner");
+      const overview=document.getElementById("homeAccountOverview");
+      const homeStatus=document.getElementById("homeAccountStatus");
+      if(banner)banner.hidden=!showActivation;
+      if(overview)overview.hidden=showActivation;
+      if(homeStatus){
+        homeStatus.textContent=active?"ACCOUNT ACTIVE":"ACCOUNT OVERVIEW";
+        homeStatus.classList.toggle("is-account-active",active);
+      }
       const badge=document.getElementById("profileActivationStatus");
       if(badge){
         badge.classList.toggle("is-active",active);
         badge.classList.toggle("is-inactive",!active);
         badge.innerHTML=active?'<i class="fa-solid fa-circle-check"></i> ACCOUNT ACTIVE':'<i class="fa-solid fa-circle-exclamation"></i> ACCOUNT INACTIVE';
       }
-      const message=document.getElementById("activationGateStatus");
-      const button=document.getElementById("activationGateButton");
+      const message=document.getElementById("homeActivationStatus");
+      const button=document.getElementById("homeActivationButton");
       if(message)message.textContent=atiearnActivationPending
-        ?"আপনার ৳100 activation request Admin-এর কাছে pending আছে। যাচাই শেষ হলে account automatically active হবে।"
+        ?"আপনার ৳100 activation request Admin-এর কাছে pending আছে। Admin verification শেষ হলে account active হবে।"
         :"৳100 একবার পাঠিয়ে activation request submit করুন। Admin যাচাই করে approve করবেন।";
       if(button){
         button.disabled=atiearnActivationPending;
-        button.innerHTML=atiearnActivationPending?'<i class="fa-solid fa-clock"></i> REQUEST SUBMITTED · PENDING':'<i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100';
+        button.innerHTML=atiearnActivationPending
+          ?'<i class="fa-solid fa-clock"></i> REQUEST SUBMITTED · PENDING'
+          :'<i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100';
       }
+      const redeemBadge=document.getElementById("redeemCodeLockedBadge");
+      const redeemSubtitle=document.getElementById("redeemCodeSubtitle");
+      if(redeemBadge)redeemBadge.hidden=active;
+      if(redeemSubtitle)redeemSubtitle.textContent=active?"Claim bonus rewards":"Unlock after account activation";
       atiearnUpdateScrollLock();
     }
     function atiearnOpenActivationPayment(){
@@ -1628,6 +1678,22 @@
     }
 
     function openProfilePopup(key) {
+      if(key==="redeem" && atiearnProfile?.is_active!==true){
+        if(!atiearnRequireLogin())return;
+        const modalTitle=document.getElementById("modalTitle");
+        const modalBody=document.getElementById("modalBody");
+        if(modalTitle)modalTitle.textContent="Redeem Code Locked";
+        if(modalBody){
+          modalBody.innerHTML=
+            '<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Redeem Code Locked</strong><small>Redeem code ব্যবহার করতে আগে আপনার account activation complete হতে হবে। ৳100 activation payment Admin approve করলেই Redeem Code unlock হবে.</small></div>'+
+            (atiearnActivationPending
+              ?'<div class="popup-note"><i class="fa-solid fa-clock"></i> আপনার activation request এখন Admin review-এ pending আছে। Approval হলে Redeem Code automatically unlock হবে।</div>'
+              :'<button class="gbtn full" onclick="closeAction();atiearnOpenActivationPayment()">ACTIVATE ACCOUNT · ৳100</button>');
+        }
+        document.getElementById("actionModal")?.classList.add("show");
+        atiearnUpdateScrollLock();
+        return;
+      }
       const data = {
         personal: { title:"Personal Details", html:'<div class="profile-popup-card"><strong>Member profile</strong><small>Name, email address and profile photo editing will be available after secure account authentication is connected.</small></div>' },
         wallet: { title:"Wallet", html:'<div class="profile-popup-stats"><div class="profile-popup-stat"><small>MAIN BDT BALANCE</small><b>'+atiearnFormatTaka(atiearnBalance)+'</b></div></div><div class="profile-popup-card"><strong>Manage all balances</strong><small>Deposits, BDT rewards and withdrawals are tracked in your main wallet balance.</small></div><button class="gbtn full" onclick="closeAction();switchTab(\'tabWallet\')">Open Wallet Activity</button>' },
@@ -3714,17 +3780,6 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
 })();
 </script>
 
-  <section id="activationGate" hidden role="dialog" aria-modal="true" aria-labelledby="activationGateTitle">
-    <div class="activation-card">
-      <div class="activation-lock-icon"><i class="fa-solid fa-lock"></i></div>
-      <span class="activation-red-tag"><i class="fa-solid fa-circle-exclamation"></i> ACCOUNT INACTIVE</span>
-      <h2 id="activationGateTitle">Account Activation Required</h2>
-      <p>আপনার account এখনো active হয়নি। ATIEARNBD ব্যবহার শুরু করতে একবার ৳100 activation fee পাঠিয়ে payment request submit করুন। Admin payment যাচাই করে approve করলেই account active হবে।</p>
-      <div class="activation-fee"><small>ONE-TIME ACTIVATION FEE</small><strong>৳100</strong></div>
-      <div class="activation-gate-status" id="activationGateStatus" role="status">Activation request submit করলে Admin যাচাই করবেন।</div>
-      <button type="button" class="activation-gate-button" id="activationGateButton" onclick="atiearnOpenActivationPayment()"><i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100</button>
-      <small class="activation-security-note">bKash / Nagad / Rocket / Upay ব্যবহার করে পাঠানো payment-এর sender number ও TrxID দিন। Admin approve না করা পর্যন্ত account inactive থাকবে। PIN বা password কারও সঙ্গে share করবেন না।</small>
-    </div>
-  </section>
+  <section id="activationGate" hidden aria-hidden="true"></section>
 </body>
 </html>
