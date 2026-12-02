@@ -3563,20 +3563,23 @@ async function atiearnAdminRefresh(){
    approved:approvedCount.error?null:(approvedCount.count??0),
    rejected:rejectedCount.error?null:(rejectedCount.count??0)
   };
-  const stats={
-   aaStatMembers:atiearnAdminState.counts.members,
-   aaStatPaymentRequests:atiearnAdminState.counts.payments,
-   aaStatApproved:atiearnAdminState.counts.approved,
-   aaStatRejected:atiearnAdminState.counts.rejected
-  };
-  Object.entries(stats).forEach(([id,value])=>{
-   const el=document.getElementById(id);
-   if(el)el.textContent=value===null||value===undefined?"—":Number(value).toLocaleString("en-BD");
-  });
+  atiearnAdminRenderStats();
   atiearnAdminState.loaded=true;
   atiearnAdminRenderCurrent();
   atiearnAdminSetStatus("Database synced • "+new Date().toLocaleTimeString());
  }catch(error){console.error("ATIEARNBD admin database load failed:",error);atiearnAdminSetStatus("Database error: "+(error.message||"Unable to load data"),true);showToast("Admin database load failed: "+(error.message||"Supabase error"));}
+}
+function atiearnAdminRenderStats(){
+ const stats={
+  aaStatMembers:atiearnAdminState.counts.members,
+  aaStatPaymentRequests:atiearnAdminState.counts.payments,
+  aaStatApproved:atiearnAdminState.counts.approved,
+  aaStatRejected:atiearnAdminState.counts.rejected
+ };
+ Object.entries(stats).forEach(([id,value])=>{
+  const el=document.getElementById(id);
+  if(el)el.textContent=value===null||value===undefined?"—":Number(value).toLocaleString("en-BD");
+ });
 }
 function atiearnAdminRenderCurrent(){
  const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase(),tab=atiearnAdminState.tab;
@@ -3739,6 +3742,9 @@ async function atiearnAdminReviewPayment(id,status){
   if(error)throw error;
   if(!data||data.status!==status)throw new Error("Payment review was not confirmed by the server.");
   atiearnAdminState.payments=atiearnAdminState.payments.map(p=>String(p.id)===String(id)?{...p,status}:p);
+  if(status==="approved" && atiearnAdminState.counts.approved!==null)atiearnAdminState.counts.approved+=1;
+  if(status==="rejected" && atiearnAdminState.counts.rejected!==null)atiearnAdminState.counts.rejected+=1;
+  atiearnAdminRenderStats();
   if(String(req.request_type).toLowerCase()==="activation" && status==="approved"){
    atiearnAdminState.members=atiearnAdminState.members.map(m=>m.id===req.user_id?{...m,is_active:true}:m);
   }
