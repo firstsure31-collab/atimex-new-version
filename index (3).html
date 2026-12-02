@@ -3354,6 +3354,29 @@
     window.addEventListener("pageshow", () => atiearnResumeAuthAndData());
     window.addEventListener("online", () => atiearnResumeAuthAndData());
 
+    // Keep the Home activation banner and Redeem Code lock in sync after admin approval.
+    let atiearnActivationStatusCheckBusy = false;
+    window.setInterval(async () => {
+      if (!atiearnUser || !atiearnProfile || atiearnProfile.is_active === true ||
+          document.visibilityState === "hidden" || atiearnActivationStatusCheckBusy) return;
+      atiearnActivationStatusCheckBusy = true;
+      try {
+        const {data,error} = await atiearnSupabase.from("profiles")
+          .select("is_active").eq("id",atiearnUser.id).maybeSingle();
+        if (error) throw error;
+        if (data?.is_active === true && atiearnProfile) {
+          atiearnProfile = {...atiearnProfile,is_active:true};
+          atiearnActivationPending = false;
+          atiearnRenderDashboard();
+          showToast("Account activation approved · Redeem Code unlocked.");
+        }
+      } catch (error) {
+        console.warn("Activation status refresh failed:",error);
+      } finally {
+        atiearnActivationStatusCheckBusy = false;
+      }
+    },60000);
+
     async function atiearnInit() {
       try {
         atiearnSupabase.auth.onAuthStateChange((event, session) => {
