@@ -3230,6 +3230,12 @@
     let atiearnWithdrawSubmitting = false;
     let atiearnWithdrawPolicy = null;
 
+    function atiearnWithdrawOrdinal(value){
+      const n=Math.max(1,Number(value)||1),mod100=n%100;
+      const suffix=mod100>=11&&mod100<=13?"th":n%10===1?"st":n%10===2?"nd":n%10===3?"rd":"th";
+      return n+suffix+" Time";
+    }
+
     async function atiearnRefreshWithdrawStatus(){
       if(!atiearnUser)return null;
       const {data,error}=await atiearnSupabase.rpc("get_withdrawal_status");
@@ -3245,9 +3251,10 @@
         btn.title=locked
           ?(data.lock_reason==="cooldown"?"২৪ ঘণ্টার cooldown শেষ হলে Withdraw খুলবে।":"প্রয়োজনীয় Active Referral পূরণ হলে Withdraw খুলবে।")
           :"Withdraw";
+        const attemptLabel=atiearnWithdrawOrdinal(data?.next_withdrawal);
         btn.innerHTML=locked
-          ?'<i class="fa-solid fa-lock"></i> Withdraw Locked'
-          :'<i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw';
+          ?'<i class="fa-solid fa-lock"></i> Withdraw '+attemptLabel+' · Locked'
+          :'<i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw '+attemptLabel;
       }
       return data;
     }
@@ -3305,16 +3312,17 @@
       ).join("");
       const nextWarning=Number(policy?.required_referrals||0)>Number(policy?.active_referrals||0)
         ?'<div class="popup-note">সতর্কতা: এটি আপনার Withdraw #'+Number(policy.next_withdrawal)+'। Submit করলে '+Number(policy.required_referrals)+'টি Active Referral না থাকলে আবেদন auto-reject হবে।</div>':'';
-      document.getElementById("modalTitle").textContent = "Withdraw";
+      const attemptLabel=atiearnWithdrawOrdinal(policy?.next_withdrawal);
+      document.getElementById("modalTitle").textContent = "Withdraw "+attemptLabel;
       document.getElementById("modalBody").innerHTML =
-        '<p>একটি amount বেছে নিন। Request submit করলেই amount + fee main BDT balance থেকে reserve হবে।</p><div class="popup-note">Available main balance: '+atiearnFormatTaka(atiearnBalance)+'</div>'+nextWarning+
+        '<div class="popup-note"><b>আপনার '+attemptLabel+' withdrawal request</b></div><p>একটি amount বেছে নিন। Request submit করলেই amount + fee main BDT balance থেকে reserve হবে।</p><div class="popup-note">Available main balance: '+atiearnFormatTaka(atiearnBalance)+'</div>'+nextWarning+
         '<div class="profile-popup-stats">'+cards+'</div>' +
         '<label for="wdMethod" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin-top:6px">PAYMENT METHOD</label>' +
         '<select id="wdMethod" class="popup-select"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Upay">Upay</option></select>' +
         '<label for="wdAccount" style="display:block;font-size:8px;font-weight:900;color:#8a909a">ACCOUNT NUMBER</label>' +
         '<input id="wdAccount" class="popup-select" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="off">' +
         '<div id="wdSummary" class="popup-note">কোনো amount নির্বাচন করা হয়নি।</div>' +
-        '<button type="button" class="gbtn full" id="wdSubmit" style="margin-top:12px;opacity:.55" onclick="atiearnSubmitWithdraw()" disabled><i class="fa-solid fa-paper-plane"></i> SEND WITHDRAW REQUEST</button>';
+        '<button type="button" class="gbtn full" id="wdSubmit" style="margin-top:12px;opacity:.55" onclick="atiearnSubmitWithdraw()" disabled><i class="fa-solid fa-paper-plane"></i> SEND '+attemptLabel.toUpperCase()+' WITHDRAW REQUEST</button>';
       document.getElementById("actionModal").classList.add("show");
       atiearnUpdateScrollLock();
     }
@@ -3351,10 +3359,11 @@
         if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
         atiearnRenderDashboard();
         closeAction();
+        const submittedAttempt=atiearnWithdrawOrdinal(data?.attempt_no||atiearnWithdrawPolicy?.next_withdrawal);
         if(data?.status==="rejected"){
-          showToast("Withdraw auto-rejected · "+Number(data.required_referrals||0)+"টি Active Referral প্রয়োজন।");
+          showToast(submittedAttempt+" Withdraw auto-rejected · "+Number(data.required_referrals||0)+"টি Active Referral প্রয়োজন।");
         }else{
-          showToast(atiearnFormatTaka(data?.deducted||option.amount+option.fee)+" main balance থেকে reserve হয়েছে। Admin payment পাঠিয়ে approve করবেন।");
+          showToast(submittedAttempt+" Withdraw request জমা হয়েছে · "+atiearnFormatTaka(data?.deducted||option.amount+option.fee)+" main balance থেকে reserve হয়েছে।");
         }
         atiearnRefreshWithdrawStatus().catch(error=>console.warn("Withdraw status refresh failed:",error));
       } catch(error) {
@@ -3375,13 +3384,13 @@
       document.getElementById("actionModal").classList.add("show");
       atiearnUpdateScrollLock();
       const {data,error} = await atiearnSupabase.from("payment_requests")
-        .select("id,amount,fee,payment_method,sender_number,status,created_at")
+        .select("id,amount,fee,payment_method,sender_number,status,created_at,withdrawal_number")
         .eq("user_id",atiearnUser.id).eq("request_type","withdraw")
         .order("created_at",{ascending:false}).limit(50);
       if(error){document.getElementById("modalBody").innerHTML='<div class="popup-empty"><b>Records load হয়নি</b><small>'+atiearnEscapeHtml(error.message)+'</small></div>';return;}
       document.getElementById("modalBody").innerHTML = (data&&data.length)
         ? '<div class="profile-popup-list">'+data.map(r=>
-            '<div class="profile-popup-row"><i class="fa-solid fa-arrow-up"></i><span><b>'+atiearnFormatTaka(r.amount)+' + '+atiearnFormatTaka(r.fee)+' fee = '+atiearnFormatTaka(Number(r.amount)+Number(r.fee))+'</b><small>'+atiearnEscapeHtml(r.payment_method)+' · '+atiearnEscapeHtml(r.sender_number)+' · '+atiearnEscapeHtml(String(r.status).toUpperCase())+' · '+new Date(r.created_at).toLocaleString()+'</small></span></div>'
+            '<div class="profile-popup-row"><i class="fa-solid fa-arrow-up"></i><span><b>Withdraw '+atiearnWithdrawOrdinal(r.withdrawal_number||1)+' · '+atiearnFormatTaka(r.amount)+' + '+atiearnFormatTaka(r.fee)+' fee = '+atiearnFormatTaka(Number(r.amount)+Number(r.fee))+'</b><small>'+atiearnEscapeHtml(r.payment_method)+' · '+atiearnEscapeHtml(r.sender_number)+' · '+atiearnEscapeHtml(String(r.status).toUpperCase())+' · '+new Date(r.created_at).toLocaleString()+'</small></span></div>'
           ).join("")+'</div>'
         : '<div class="popup-empty"><i class="fa-solid fa-clock-rotate-left"></i><b>No withdrawal records</b><small>এখনো কোনো withdraw request পাঠানো হয়নি।</small></div>';
     }
@@ -4051,6 +4060,7 @@ function atiearnAdminPaymentRowHtml(x){
   +'<br>'+(isWithdraw?'Account: ':'Sender: ')+atiearnAdminEscape(account||"—")+(copyValue?' <button class="aa-action" type="button" style="padding:3px 8px" onclick="atiearnAdminCopy(\''+copyValue+'\')">COPY</button>':'')
   +(isWithdraw&&Number(x.fee||0)?'<br>Fee: '+atiearnAdminEscape(atiearnAdminTaka(x.fee))+' · Total deducted: '+atiearnAdminEscape(atiearnAdminTaka(Number(x.amount)+Number(x.fee)))+' · Send: '+atiearnAdminEscape(atiearnAdminTaka(x.amount)):'')
   +(x.trx_id?'<br>TrxID: '+atiearnAdminEscape(x.trx_id):'')
+  +(isWithdraw?'<br><b>Withdrawal attempt: '+atiearnAdminEscape(atiearnWithdrawOrdinal(x.withdrawal_number||1))+' (#'+Number(x.withdrawal_number||1)+')</b>':'')
   +(x.referral_code?'<br>Referral code: '+atiearnAdminEscape(x.referral_code):'')
   +(x.review_note?'<br>Review note: '+atiearnAdminEscape(x.review_note):'')
   +'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(status)
