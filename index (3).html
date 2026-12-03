@@ -1032,7 +1032,7 @@
       .splash-word { gap:1px; }
     }
 
-</style>
+[hidden]{display:none!important}\n    </style>
 </head>
 <body>
   <section id="atimexSplash" aria-label="ATIEARNBD intro animation">
@@ -1126,9 +1126,24 @@
 
         <div class="section-head"><h2 class="section-title">Quick Access</h2><span class="eyebrow">YOUR TOOLS</span></div>
         <div class="dash-quick-grid">
-          <button class="dash-quick" onclick="switchTab('tabTasks')"><i class="fa-solid fa-list-check"></i><span>Tasks</span></button>
+          <button class="dash-quick" type="button" onclick="atiearnOpenHomeCalendar()"><i class="fa-solid fa-calendar-check"></i><span>Daily Check</span></button>
           <button class="dash-quick" onclick="switchTab('tabWallet')"><i class="fa-solid fa-wallet"></i><span>Wallet</span></button>
           <button class="dash-quick" onclick="openAction('Help Centre','Support information and verified contact links will be added here.')"><i class="fa-solid fa-headset"></i><span>Help Centre</span></button>
+        </div>
+        <div class="card member-calendar" id="atiearnHomeCalendar" hidden style="margin-top:14px">
+          <div class="calendar-head">
+            <h2>Daily Attendance</h2>
+            <button type="button" class="calendar-close" onclick="atiearnCloseHomeCalendar()" aria-label="Close calendar">×</button>
+          </div>
+          <div class="calendar-nav" style="justify-content:flex-end;margin-bottom:10px">
+            <button type="button" aria-label="Previous months" onclick="atiearnMoveCalendar(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <button type="button" aria-label="Next months" onclick="atiearnMoveCalendar(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div id="atiearnCalendarMonths" class="calendar-months"><div class="calendar-month"><p class="calendar-month-title">Loading calendar…</p></div></div>
+          <div class="calendar-legend"><span><i class="calendar-dot"></i> Checked in</span><span><i class="calendar-dot current"></i> Today</span></div>
+          <div class="calendar-note">This is an attendance tracker only. It does not provide cash rewards or payouts and is not linked to package purchases.</div>
+          <button type="button" class="gbtn full" id="atiearnCalendarCheckinBtn" style="margin-top:13px" onclick="atiearnRecordCalendarCheckin()">MARK TODAY'S ATTENDANCE</button>
+          <p id="atiearnCalendarStatus" style="margin:9px 0 0;color:#8290a3;font-size:9px;text-align:center">Sign in to save your attendance.</p>
         </div>
 
         <div class="dash-note" style="margin-top:14px"><b><i class="fa-solid fa-circle-info"></i> Wallet transparency</b><br>Approved deposits and earned BDT rewards are added to the main balance. Withdrawal amount and fee are reserved when a request is submitted.</div>
@@ -1166,27 +1181,9 @@
       <!-- TASKS -->
       <section id="tabTasks" class="page">
         <div class="eyebrow">MEMBER ACTIVITY</div>
-        <h1 class="page-title">Daily Calendar</h1>
-        <p class="page-subtitle">Track your daily attendance across the current and next month.</p>
-        <div class="card member-calendar">
-          <div class="calendar-head">
-            <h2>2-Month Calendar</h2>
-            <div class="calendar-nav">
-              <button type="button" aria-label="Previous months" onclick="atiearnMoveCalendar(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-              <button type="button" aria-label="Next months" onclick="atiearnMoveCalendar(1)"><i class="fa-solid fa-chevron-right"></i></button>
-            </div>
-          </div>
-          <div id="atiearnCalendarMonths" class="calendar-months">
-            <div class="calendar-month"><p class="calendar-month-title">Loading calendar…</p></div>
-          </div>
-          <div class="calendar-legend">
-            <span><i class="calendar-dot"></i> Checked in</span>
-            <span><i class="calendar-dot current"></i> Today</span>
-          </div>
-          <div class="calendar-note">This is an attendance tracker only. Check-ins do not create cash rewards or guaranteed payouts.</div>
-          <button type="button" class="gbtn full" id="atiearnCalendarCheckinBtn" style="margin-top:13px" onclick="atiearnRecordCalendarCheckin()">MARK TODAY'S ATTENDANCE</button>
-          <p id="atiearnCalendarStatus" style="margin:9px 0 0;color:#8290a3;font-size:9px;text-align:center">Sign in to save your attendance.</p>
-        </div>
+        <h1 class="page-title">Tasks</h1>
+        <p class="page-subtitle">New activities will appear here when available.</p>
+        <div class="card server-empty"><span><i class="fa-solid fa-list-check"></i></span><b>Coming soon</b><small>Use Daily Check from the Home tab to record attendance.</small></div>
       </section>
 
       <!-- SERVER HUB -->
@@ -3217,6 +3214,18 @@
       if(currency==="USD")return "$"+(amount/ATIEARN_FX_RATES.USD).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
       if(currency==="EUR")return "€"+(amount/ATIEARN_FX_RATES.EUR).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
       return "৳ "+amount.toLocaleString("en-BD");
+    }
+
+    function atiearnOpenHomeCalendar() {
+      const panel=document.getElementById("atiearnHomeCalendar");
+      if(!panel)return;
+      panel.hidden=false;
+      atiearnRenderCalendar();
+      requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
+    }
+    function atiearnCloseHomeCalendar() {
+      const panel=document.getElementById("atiearnHomeCalendar");
+      if(panel)panel.hidden=true;
     }
 
     function atiearnTodayKey() {
