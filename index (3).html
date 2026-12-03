@@ -1277,8 +1277,8 @@
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('support')"><span class="service-icon mint"><i class="fa-solid fa-headset"></i></span><span class="service-copy"><b>Customer Service</b><small>Member support information</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('app')"><span class="service-icon blue"><i class="fa-solid fa-mobile-screen-button"></i></span><span class="service-copy"><b>ATIEARNBD App</b><small>Install app on this phone</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('currency')"><span class="service-icon gold"><i class="fa-solid fa-coins"></i></span><span class="service-copy"><b>Currency</b><small>BDT only</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('language')"><span class="service-icon violet"><i class="fa-solid fa-language"></i></span><span class="service-copy"><b>Language</b><small>System language preference</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" onclick="openProfilePopup('currency')"><span class="service-icon gold"><i class="fa-solid fa-coins"></i></span><span class="service-copy"><b>Currency</b><small>BDT · USD · EUR display</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" onclick="openProfilePopup('language')"><span class="service-icon violet"><i class="fa-solid fa-language"></i></span><span class="service-copy"><b>Language</b><small>বাংলা · English · हिन्दी</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('security')"><span class="service-icon blue"><i class="fa-solid fa-shield-halved"></i></span><span class="service-copy"><b>Security Center</b><small>Protect your account</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row service-logout" onclick="openProfilePopup('logout')"><span class="service-icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span class="service-copy"><b>Secure Logout</b><small>Return to account access screen</small></span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
@@ -3193,7 +3193,12 @@
       const walletBalance=document.querySelector(".balance-amount");
       if(walletBalance)walletBalance.textContent=atiearnFormatDisplayBalance(atiearnBalance);
       const walletTag=document.querySelector(".live-tag");
-      if(walletTag)walletTag.textContent="MAIN BALANCE";
+      const displayCurrency=atiearnStorageGet("atiearnbd_profile_currency")||"BDT";
+      if(walletTag)walletTag.textContent="MAIN BALANCE · "+displayCurrency;
+      const currencySummary=document.querySelector('[onclick="openProfilePopup(\'currency\')"] .service-copy small');
+      if(currencySummary)currencySummary.textContent="BDT · USD · EUR · "+displayCurrency;
+      const languageSummary=document.querySelector('[onclick="openProfilePopup(\'language\')"] .service-copy small');
+      if(languageSummary)languageSummary.textContent="বাংলা · English · हिन्दी · "+atiearnCurrentLanguage().toUpperCase();
       atiearnRefreshWithdrawStatus().catch(error=>console.warn("Withdraw status load failed:",error));
       const walletFoot=document.querySelector(".balance-foot");
       if(walletFoot)walletFoot.textContent=atiearnCurrentLanguage()==="bn"?"মূল হিসাব BDT-তে · উইথড্র অনুরোধে টাকা ও ফি কাটা হবে":(atiearnCurrentLanguage()==="hi"?"मूल हिसाब BDT में · निकासी अनुरोध पर राशि और शुल्क कटेगा":"Base ledger is BDT · withdrawal amount and fee are deducted when requested");
