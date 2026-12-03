@@ -148,6 +148,29 @@
     .method-logo.rocket { background:#f4edff; color:#8850c8; }
     .method-logo.upay { background:#fff8e6; color:#c79517; }
 
+    /* TWO-MONTH ACTIVITY CALENDAR */
+    .member-calendar { margin-top:16px; padding:16px; }
+    .calendar-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .calendar-head h2 { margin:0; color:#1c3156; font:900 15px 'Plus Jakarta Sans',sans-serif; }
+    .calendar-nav { display:flex; gap:6px; }
+    .calendar-nav button { width:32px; height:32px; border:1px solid #e4eaf3; border-radius:10px; background:#fff; color:#17469d; }
+    .calendar-months { display:grid; grid-template-columns:1fr; gap:14px; }
+    .calendar-month { min-width:0; padding:12px; border:1px solid #e8edf4; border-radius:16px; background:#fbfcfe; }
+    .calendar-month-title { margin:0 0 10px; color:#29436e; font:800 11px 'Plus Jakarta Sans',sans-serif; }
+    .calendar-weekdays,.calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+    .calendar-weekdays span { text-align:center; color:#9aa4b4; font-size:8px; font-weight:800; padding:3px 0; }
+    .calendar-day { min-width:0; aspect-ratio:1; border:1px solid #e8edf4; border-radius:9px; background:#fff; color:#637087; font:800 10px 'Plus Jakarta Sans',sans-serif; }
+    .calendar-day.checked { color:#147a4b; border-color:#b9e6cf; background:#eaf8f0; }
+    .calendar-day.today { color:#17469d; border:2px solid #2c62bd; background:#edf3ff; }
+    .calendar-day.today.checked { color:#147a4b; border-color:#31a66b; background:#eaf8f0; }
+    .calendar-day:disabled { opacity:1; cursor:default; }
+    .calendar-legend { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; color:#8792a3; font-size:8px; }
+    .calendar-legend span { display:flex; align-items:center; gap:5px; }
+    .calendar-dot { width:8px; height:8px; border-radius:3px; background:#eaf8f0; border:1px solid #b9e6cf; }
+    .calendar-dot.current { background:#edf3ff; border:1px solid #2c62bd; }
+    .calendar-note { margin-top:12px; color:#8a94a4; font-size:9px; line-height:1.6; }
+    @media (min-width:560px) { .calendar-months { grid-template-columns:1fr 1fr; } }
+
     /* TASKS */
     .task-summary { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 17px; margin-top: 17px; background: linear-gradient(120deg,#eff4fb,#ffffff); }
     .task-progress { width: 61px; height: 61px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#1849a7 0 68%,#dfe7f2 68% 100%); position: relative; }
@@ -1142,14 +1165,27 @@
 
       <!-- TASKS -->
       <section id="tabTasks" class="page">
-        <div class="eyebrow">ATIEARNBD UPDATES</div>
-        <h1 class="page-title">Tasks</h1>
-        <div class="card" style="margin-top:18px;padding:34px 22px;text-align:center;border-radius:22px">
-          <div style="width:68px;height:68px;margin:0 auto 18px;border-radius:22px;display:grid;place-items:center;background:#eaf0f9;color:#1849a7;font-size:27px">
-            <i class="fa-solid fa-hourglass-half"></i>
+        <div class="eyebrow">MEMBER ACTIVITY</div>
+        <h1 class="page-title">Daily Calendar</h1>
+        <p class="page-subtitle">Track your daily attendance across the current and next month.</p>
+        <div class="card member-calendar">
+          <div class="calendar-head">
+            <h2>2-Month Calendar</h2>
+            <div class="calendar-nav">
+              <button type="button" aria-label="Previous months" onclick="atiearnMoveCalendar(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+              <button type="button" aria-label="Next months" onclick="atiearnMoveCalendar(1)"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
           </div>
-          <h2 style="margin:0;color:#1c3156;font:900 20px 'Plus Jakarta Sans',sans-serif">Coming Soon</h2>
-          <p style="margin:10px 0 0;color:#8a919c;font-size:12px;line-height:1.7">New tasks and activities will be available here soon.</p>
+          <div id="atiearnCalendarMonths" class="calendar-months">
+            <div class="calendar-month"><p class="calendar-month-title">Loading calendar…</p></div>
+          </div>
+          <div class="calendar-legend">
+            <span><i class="calendar-dot"></i> Checked in</span>
+            <span><i class="calendar-dot current"></i> Today</span>
+          </div>
+          <div class="calendar-note">This is an attendance tracker only. Check-ins do not create cash rewards or guaranteed payouts.</div>
+          <button type="button" class="gbtn full" id="atiearnCalendarCheckinBtn" style="margin-top:13px" onclick="atiearnRecordCalendarCheckin()">MARK TODAY'S ATTENDANCE</button>
+          <p id="atiearnCalendarStatus" style="margin:9px 0 0;color:#8290a3;font-size:9px;text-align:center">Sign in to save your attendance.</p>
         </div>
       </section>
 
@@ -2358,6 +2394,8 @@
     let atiearnBalance = 0;
     let atiearnCompleted = [];
     let atiearnCheckins = [];
+    let atiearnCalendarCheckins = [];
+    let atiearnCalendarMonthOffset = 0;
     let atiearnMemberLoadPromise = null;
 
     function atiearnAuthRedirectUrl() {
@@ -2928,17 +2966,18 @@
     async function atiearnLoadMember() {
       if (!atiearnUser) return;
       const userId = atiearnUser.id;
-      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, walletTxResult, activationResult] = await Promise.all([
+      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, walletTxResult, activationResult, calendarResult] = await Promise.all([
         atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active,telegram_join_confirmed,referral_code").eq("id", userId).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
         atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", userId).order("created_at",{ascending:false}).limit(100),
         atiearnSupabase.from("wallet_transactions").select("direction,source_type,source_key,amount,description,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
-        atiearnSupabase.from("payment_requests").select("id,status,created_at").eq("user_id",userId).eq("request_type","activation").order("created_at",{ascending:false}).limit(1).maybeSingle()
+        atiearnSupabase.from("payment_requests").select("id,status,created_at").eq("user_id",userId).eq("request_type","activation").order("created_at",{ascending:false}).limit(1).maybeSingle(),
+        atiearnSupabase.from("member_calendar_checkins").select("checkin_date").eq("user_id",userId).order("checkin_date",{ascending:false}).limit(400)
       ]);
       if (atiearnUser?.id !== userId) return;
-      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult,walletTxResult,activationResult]) if (item.error) throw item.error;
+      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult,walletTxResult,activationResult,calendarResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
       atiearnRenderTelegramJoinPopup();
       atiearnActivationPending = activationResult.data?.status==="pending";
@@ -2946,6 +2985,8 @@
        atiearnRenderProfileAvatar(atiearnProfile?.avatar_path || null);
       atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
       atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
+      atiearnCalendarCheckins = (calendarResult.data || []).map(x => x.checkin_date);
+      atiearnRenderCalendar();
       atiearnPoints = (ledgerResult.data || []).reduce((sum,x)=>sum+Number(x.points||0),0);
       atiearnRenderActivityHistory(ledgerResult.data || [], walletTxResult.data || []);
       if (atiearnProfile) {
@@ -3180,6 +3221,65 @@
 
     function atiearnTodayKey() {
       return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    }
+
+    function atiearnCalendarDateKey(date) {
+      return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+    }
+    function atiearnCalendarMonthMarkup(year,month) {
+      const first=new Date(year,month,1);
+      const days=new Date(year,month+1,0).getDate();
+      const offset=first.getDay();
+      const today=atiearnTodayKey();
+      const checked=new Set(atiearnCalendarCheckins);
+      const weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+      let cells=Array(offset).fill('<span aria-hidden="true"></span>').join("");
+      for(let day=1;day<=days;day++){
+        const date=new Date(year,month,day);
+        const key=atiearnCalendarDateKey(date);
+        const isToday=key===today;
+        const isChecked=checked.has(key);
+        const isFuture=key>today;
+        const classes=["calendar-day",isChecked?"checked":"",isToday?"today":""].filter(Boolean).join(" ");
+        const label=isChecked?"✓":String(day);
+        cells+='<button type="button" class="'+classes+'" '+(isToday&&!isChecked?'onclick="atiearnRecordCalendarCheckin()"':"disabled")+' aria-label="'+key+(isChecked?", checked in":"")+'">'+label+'</button>';
+      }
+      return '<div class="calendar-month"><h3 class="calendar-month-title">'+first.toLocaleDateString("en-US",{month:"long",year:"numeric"})+'</h3><div class="calendar-weekdays">'+weekdays.map(d=>'<span>'+d+'</span>').join("")+'</div><div class="calendar-days">'+cells+'</div></div>';
+    }
+    function atiearnRenderCalendar() {
+      const host=document.getElementById("atiearnCalendarMonths");
+      if(!host)return;
+      const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+atiearnCalendarMonthOffset);
+      const next=new Date(base.getFullYear(),base.getMonth()+1,1);
+      host.innerHTML=atiearnCalendarMonthMarkup(base.getFullYear(),base.getMonth())+atiearnCalendarMonthMarkup(next.getFullYear(),next.getMonth());
+      const today=atiearnTodayKey();
+      const checked=atiearnCalendarCheckins.includes(today);
+      const button=document.getElementById("atiearnCalendarCheckinBtn");
+      const status=document.getElementById("atiearnCalendarStatus");
+      if(button){button.disabled=!atiearnUser||checked;button.textContent=checked?"ATTENDANCE SAVED":(!atiearnUser?"SIGN IN TO CHECK IN":"MARK TODAY'S ATTENDANCE");}
+      if(status)status.textContent=checked?"Today's attendance is already saved.":(atiearnUser?"You can record attendance once per day.":"Sign in to save your attendance.");
+    }
+    function atiearnMoveCalendar(delta) {
+      atiearnCalendarMonthOffset=Math.max(-12,Math.min(12,atiearnCalendarMonthOffset+Number(delta||0)));
+      atiearnRenderCalendar();
+    }
+    async function atiearnRecordCalendarCheckin() {
+      if(!atiearnRequireLogin())return;
+      const today=atiearnTodayKey();
+      if(atiearnCalendarCheckins.includes(today)){showToast("Today's attendance is already saved.");atiearnRenderCalendar();return;}
+      const button=document.getElementById("atiearnCalendarCheckinBtn");
+      if(button)button.disabled=true;
+      try{
+        const {error}=await atiearnSupabase.from("member_calendar_checkins").insert({user_id:atiearnUser.id,checkin_date:today});
+        if(error)throw error;
+        atiearnCalendarCheckins.unshift(today);
+        atiearnRenderCalendar();
+        showToast("Today's attendance saved.");
+      }catch(error){
+        if(button)button.disabled=false;
+        showToast(error.code==="23505"?"Today's attendance is already saved.":(error.message||"Attendance could not be saved."));
+        atiearnRenderCalendar();
+      }
     }
 
     function atiearnRenderDashboard() {
