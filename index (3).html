@@ -3704,34 +3704,43 @@ function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAd
 async function atiearnAdminCreateRedeemCode(event){
  if(event)event.preventDefault();
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){showToast("Admin access denied.");return;}
- const code=String(document.getElementById("aaRedeemCodeInput")?.value||"").trim().toUpperCase();
+ const prefix=String(document.getElementById("aaRedeemPrefixInput")?.value||"").trim().toUpperCase();
  const reward=Number(document.getElementById("aaRedeemRewardInput")?.value||0);
+ const quantity=Number(document.getElementById("aaRedeemQuantityInput")?.value||0);
  const maxUses=Number(document.getElementById("aaRedeemUsesInput")?.value||0);
- const expiryValue=document.getElementById("aaRedeemExpiryInput")?.value||"";
- const expiryTimestamp=expiryValue?Date.parse(expiryValue):null;
- if(expiryValue&&(!Number.isFinite(expiryTimestamp)||expiryTimestamp<=Date.now())){showToast("Expiry future date হতে হবে।");return;}
- const expiry=expiryTimestamp===null?null:new Date(expiryTimestamp).toISOString();
+ const expiryDaysValue=String(document.getElementById("aaRedeemExpiryInput")?.value||"0");
+ const expiryDays=expiryDaysValue==="0"?null:Number(expiryDaysValue);
  const status=document.getElementById("aaRedeemCreateStatus");
  const button=document.getElementById("aaRedeemCreateButton");
- if(!/^[A-Z0-9-]{4,32}$/.test(code)){showToast("Code ৪–৩২ অক্ষর হতে হবে (A-Z, 0-9, hyphen)।");return;}
+ const list=document.getElementById("aaRedeemCodesList");
+ if(!/^[A-Z0-9]{2,16}$/.test(prefix)){showToast("Prefix ২–১৬ অক্ষরের A-Z বা 0-9 হতে হবে।");return;}
  if(!Number.isInteger(reward)||reward<1||reward>10000){showToast("Reward ৳1 থেকে ৳10,000-এর পূর্ণ সংখ্যা দিন।");return;}
+ if(!Number.isInteger(quantity)||quantity<1||quantity>100){showToast("একবারে ১–১০০টি কোড তৈরি করা যাবে।");return;}
  if(!Number.isInteger(maxUses)||maxUses<1||maxUses>10000){showToast("Maximum uses 1 থেকে 10,000 দিন।");return;}
- if(button){button.disabled=true;button.textContent="CREATING...";}
+ if(expiryDays!==null&&(!Number.isInteger(expiryDays)||expiryDays<1||expiryDays>365)){showToast("Expiry ১–৩৬৫ দিনের মধ্যে দিন।");return;}
+ if(button){button.disabled=true;button.textContent="CREATING "+quantity+" CODES...";}
  if(status){status.hidden=true;status.textContent="";}
  try{
-  const {data,error}=await atiearnSupabase.rpc("admin_create_redeem_code",{
-   p_code:code,p_reward_bdt:reward,p_max_uses:maxUses,p_expires_at:expiry
+  const {data,error}=await atiearnSupabase.rpc("admin_create_redeem_codes",{
+   p_prefix:prefix,p_reward_bdt:reward,p_quantity:quantity,p_max_uses:maxUses,p_expiry_days:expiryDays
   });
   if(error)throw error;
-  if(status){status.hidden=false;status.textContent="Created: "+data.code+" · Reward ৳"+Number(data.reward_bdt).toLocaleString("en-BD")+" · "+data.max_uses+" uses. Codeটি copy করে member-কে দিন।";}
-  const list=document.getElementById("aaRedeemCodesList");
-  if(list)list.innerHTML='<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+atiearnAdminEscape(data.code)+'</div><div class="aa-row-meta">Reward: '+atiearnAdminTaka(data.reward_bdt)+' · Max uses: '+Number(data.max_uses)+(data.expires_at?' · Expires: '+new Date(data.expires_at).toLocaleString():' · No expiry')+'</div></div><button class="aa-action" type="button" onclick="atiearnAdminCopy(\''+atiearnAdminEscape(data.code)+'\')">COPY CODE</button></div>';
-  showToast("Redeem code created.");
+  const codes=Array.isArray(data?.codes)?data.codes:[];
+  if(!codes.length)throw new Error("কোনো কোড তৈরি হয়নি।");
+  const expiryLabel=data.expires_at?"Expires: "+new Date(data.expires_at).toLocaleString():"No expiry";
+  if(status){status.hidden=false;status.textContent="সফলভাবে "+codes.length+"টি কোড তৈরি হয়েছে · প্রতিটি ৳"+Number(reward).toLocaleString("en-BD")+" · "+expiryLabel;}
+  if(list){
+   const allCodes=codes.map(x=>String(x.code)).join("\n");
+   list.innerHTML='<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+codes.length+' REDEEM CODES CREATED</div><div class="aa-row-meta">৳'+Number(reward).toLocaleString("en-BD")+' each · Max uses '+maxUses+' · '+atiearnAdminEscape(expiryLabel)+'</div></div><button class="aa-action" type="button" id="aaRedeemCopyAllButton">COPY ALL</button></div>'+codes.map((item,index)=>'<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+(index+1)+'. '+atiearnAdminEscape(item.code)+'</div><div class="aa-row-meta">৳'+Number(item.reward_bdt).toLocaleString("en-BD")+' · Max uses '+Number(item.max_uses)+'</div></div><button class="aa-action" type="button" data-redeem-copy="'+atiearnAdminEscape(item.code)+'">COPY</button></div>').join("");
+   document.getElementById("aaRedeemCopyAllButton")?.addEventListener("click",()=>atiearnAdminCopy(allCodes));
+   list.querySelectorAll("[data-redeem-copy]").forEach(btn=>btn.addEventListener("click",()=>atiearnAdminCopy(btn.getAttribute("data-redeem-copy"))));
+  }
+  showToast(codes.length+"টি redeem code তৈরি হয়েছে।");
  }catch(error){
   if(status){status.hidden=false;status.textContent=error?.message||"Redeem code তৈরি করা যায়নি।";}
   showToast(error?.message||"Redeem code তৈরি করা যায়নি।");
  }finally{
-  if(button){button.disabled=false;button.textContent="CREATE REDEEM CODE";}
+  if(button){button.disabled=false;button.textContent="CREATE REDEEM CODES";}
  }
 }
 function atiearnAdminSwitchTab(tab){
@@ -4024,16 +4033,21 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
       <section class="aa-panel" data-aa-panel="activation"><h4 class="aa-section-title">Account activation requests</h4><p class="aa-muted">Only the ৳100 account activation payment requests appear here. Approving a verified request activates the member account.</p><div class="aa-list" id="aaActivationList"><div class="aa-empty">Open this tab to load account activation requests.</div></div></section>
       <section class="aa-panel" data-aa-panel="package"><h4 class="aa-section-title">Package purchase requests</h4><p class="aa-muted">Only member package purchase requests appear here. Verify the payment method, sender number and TrxID before approval.</p><div class="aa-list" id="aaPackageList"><div class="aa-empty">Open this tab to load package requests.</div></div></section>
       <section class="aa-panel" data-aa-panel="deposit"><h4 class="aa-section-title">Deposit requests</h4><p class="aa-muted">Only normal wallet deposit requests appear here. Approved deposits are credited to the member’s main BDT balance.</p><div class="aa-list" id="aaDepositList"><div class="aa-empty">Open this tab to load deposit requests.</div></div></section>
-      <section class="aa-panel" data-aa-panel="redeem"><h4 class="aa-section-title">Create redeem code</h4><p class="aa-muted">Create a reward code. It is stored privately; each member can redeem a code only once.</p>
+      <section class="aa-panel" data-aa-panel="redeem"><h4 class="aa-section-title">Create redeem codes</h4><p class="aa-muted">একবারে একাধিক আলাদা reward code তৈরি করুন। Prefix স্থায়ী থাকবে, প্রতিটি কোডের secret অংশ অটোমেটিক তৈরি হবে।</p>
         <form onsubmit="atiearnAdminCreateRedeemCode(event)" style="display:grid;gap:10px;max-width:480px">
-          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">CODE<input id="aaRedeemCodeInput" class="aa-search" type="text" maxlength="32" placeholder="ATIEARN-100" autocomplete="off" style="width:100%;text-transform:uppercase"></label>
-          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">REWARD BDT<input id="aaRedeemRewardInput" class="aa-search" type="number" min="1" max="10000" step="1" value="100" style="width:100%"></label>
-          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">MAXIMUM USES<input id="aaRedeemUsesInput" class="aa-search" type="number" min="1" max="10000" step="1" value="1" style="width:100%"></label>
-          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">EXPIRY (OPTIONAL)<input id="aaRedeemExpiryInput" class="aa-search" type="datetime-local" style="width:100%"></label>
-          <button class="aa-action" type="submit" id="aaRedeemCreateButton" style="width:100%">CREATE REDEEM CODE</button>
+          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">FIXED CODE PREFIX<input id="aaRedeemPrefixInput" class="aa-search" type="text" maxlength="16" value="ATRNBD" placeholder="ATRNBD" autocomplete="off" style="width:100%;text-transform:uppercase"></label>
+          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">REWARD AMOUNT (BDT)<input id="aaRedeemRewardInput" class="aa-search" type="number" min="1" max="10000" step="1" value="100" style="width:100%"></label>
+          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">HOW MANY CODES?
+            <select id="aaRedeemQuantityInput" class="aa-search" style="width:100%"><option value="10">10 Codes</option><option value="20">20 Codes</option><option value="50">50 Codes</option><option value="100">100 Codes</option><option value="1">1 Code</option></select>
+          </label>
+          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">MAXIMUM USES PER CODE<input id="aaRedeemUsesInput" class="aa-search" type="number" min="1" max="10000" step="1" value="1" style="width:100%"></label>
+          <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">EXPIRY
+            <select id="aaRedeemExpiryInput" class="aa-search" style="width:100%"><option value="0">No expiry</option><option value="1">1 Day</option><option value="2">2 Days</option><option value="3">3 Days</option><option value="4">4 Days</option><option value="5">5 Days</option><option value="7">7 Days</option><option value="15">15 Days</option><option value="30">30 Days</option><option value="60">60 Days</option><option value="90">90 Days</option></select>
+          </label>
+          <button class="aa-action" type="submit" id="aaRedeemCreateButton" style="width:100%">CREATE REDEEM CODES</button>
         </form>
         <div id="aaRedeemCreateStatus" class="aa-status" role="status" hidden style="margin:12px 0"></div>
-        <div class="aa-list" id="aaRedeemCodesList"><div class="aa-empty">Created code will appear here so you can copy it.</div></div>
+        <div class="aa-list" id="aaRedeemCodesList"><div class="aa-empty">Created codes will appear here with individual Copy and Copy All options.</div></div>
       </section>
       <div class="aa-status" id="aaAdminStatus" role="status">Connecting to Supabase…</div>
     </main>
