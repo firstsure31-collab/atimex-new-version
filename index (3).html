@@ -933,6 +933,56 @@
       #homeImageSlider .home-slide-dot { transition:none!important; }
     }
 
+  /* New-member Telegram invitation */
+    #atiearnTelegramJoinPopup {
+      position:fixed; left:50%; bottom:18px; z-index:10080;
+      width:min(460px,calc(100vw - 28px));
+      transform:translate(-50%, calc(150% + 24px));
+      opacity:0; visibility:hidden; pointer-events:none;
+      background:linear-gradient(145deg,#101a20,#14242b);
+      border:1px solid rgba(34,158,217,.42);
+      border-radius:18px; padding:18px;
+      box-shadow:0 18px 60px rgba(0,0,0,.42),0 0 24px rgba(34,158,217,.12);
+      transition:transform .38s ease,opacity .28s ease,visibility .28s ease;
+      color:#f5fbff;
+    }
+    #atiearnTelegramJoinPopup.show {
+      transform:translate(-50%,0); opacity:1; visibility:visible; pointer-events:auto;
+    }
+    #atiearnTelegramJoinPopup .tg-join-title {
+      font-size:16px;font-weight:900;letter-spacing:.1px;margin:0 0 6px;
+    }
+    #atiearnTelegramJoinPopup .tg-join-copy {
+      color:#b8c8d1;font-size:12px;line-height:1.55;margin:0 0 14px;
+    }
+    #atiearnTelegramJoinPopup .tg-join-link,
+    #atiearnTelegramJoinPopup .tg-join-confirm,
+    #atiearnTelegramJoinPopup .tg-join-later {
+      width:100%;min-height:43px;border:0;border-radius:11px;
+      display:flex;align-items:center;justify-content:center;gap:9px;
+      font:800 13px 'DM Sans',sans-serif;text-decoration:none;cursor:pointer;
+    }
+    #atiearnTelegramJoinPopup .tg-join-link {
+      color:#fff;background:linear-gradient(135deg,#229ed9,#168ac4);
+      box-shadow:0 8px 20px rgba(34,158,217,.22);margin-bottom:9px;
+    }
+    #atiearnTelegramJoinPopup .tg-join-confirm {
+      color:#062817;background:linear-gradient(135deg,#7df0a5,#35d477);
+      margin-bottom:7px;
+    }
+    #atiearnTelegramJoinPopup .tg-join-later {
+      color:#bdcbd1;background:rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.08);
+    }
+    #atiearnTelegramJoinPopup .tg-join-link:focus-visible,
+    #atiearnTelegramJoinPopup .tg-join-confirm:focus-visible,
+    #atiearnTelegramJoinPopup .tg-join-later:focus-visible {
+      outline:2px solid #fff;outline-offset:3px;
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #atiearnTelegramJoinPopup {transition:none;}
+    }
+
 </style>
 </head>
 <body>
@@ -2288,6 +2338,7 @@
       // Clear only in-memory UI state. Supabase profile and activity rows are untouched.
       atiearnUser = null;
       atiearnProfile = null;
+      atiearnRenderTelegramJoinPopup();
       atiearnPoints = 0;
       atiearnBalance = 0;
       atiearnCompleted = [];
@@ -2748,11 +2799,62 @@
       }
     }
 
+    let atiearnTelegramJoinSnoozeUntil = 0;
+    let atiearnTelegramJoinSaving = false;
+
+    function atiearnRenderTelegramJoinPopup() {
+      const popup = document.getElementById("atiearnTelegramJoinPopup");
+      if (!popup) return;
+      const shouldShow = Boolean(
+        atiearnUser &&
+        atiearnProfile &&
+        atiearnProfile.id === atiearnUser.id &&
+        atiearnProfile.telegram_join_confirmed !== true &&
+        Date.now() >= atiearnTelegramJoinSnoozeUntil
+      );
+      popup.classList.toggle("show", shouldShow);
+      popup.setAttribute("aria-hidden", shouldShow ? "false" : "true");
+    }
+
+    function atiearnSnoozeTelegramJoin() {
+      atiearnTelegramJoinSnoozeUntil = Date.now() + 30000;
+      atiearnRenderTelegramJoinPopup();
+    }
+
+    async function atiearnConfirmTelegramJoin() {
+      if (!atiearnUser || !atiearnProfile || atiearnProfile.id !== atiearnUser.id || atiearnTelegramJoinSaving) return;
+      atiearnTelegramJoinSaving = true;
+      const userId = atiearnUser.id;
+      const button = document.querySelector("#atiearnTelegramJoinPopup .tg-join-confirm");
+      if (button) { button.disabled = true; button.textContent = "সেভ হচ্ছে..."; }
+      try {
+        const { error } = await atiearnSupabase.from("profiles")
+          .update({ telegram_join_confirmed: true })
+          .eq("id", userId);
+        if (error) throw error;
+        if (atiearnUser?.id !== userId) return;
+        atiearnProfile = { ...atiearnProfile, telegram_join_confirmed: true };
+        atiearnRenderTelegramJoinPopup();
+        showToast("ধন্যবাদ! Telegram join confirmation save হয়েছে।");
+      } catch (error) {
+        showToast(error?.message || "Confirmation save হয়নি। আবার চেষ্টা করুন।");
+      } finally {
+        atiearnTelegramJoinSaving = false;
+        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-check"></i> আমি জয়েন করেছি'; }
+      }
+    }
+
+    window.setInterval(() => {
+      if (atiearnUser && atiearnProfile?.telegram_join_confirmed !== true) {
+        atiearnRenderTelegramJoinPopup();
+      }
+    }, 15000);
+
     async function atiearnLoadMember() {
       if (!atiearnUser) return;
       const userId = atiearnUser.id;
       const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, activationResult] = await Promise.all([
-        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active").eq("id", userId).maybeSingle(),
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active,telegram_join_confirmed").eq("id", userId).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
@@ -2762,6 +2864,7 @@
       if (atiearnUser?.id !== userId) return;
       for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult,activationResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
+      atiearnRenderTelegramJoinPopup();
       atiearnActivationPending = activationResult.data?.status==="pending";
        atiearnBalance = Number(atiearnProfile?.balance || 0);
        atiearnRenderProfileAvatar(atiearnProfile?.avatar_path || null);
@@ -3974,6 +4077,18 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
   });
 })();
 </script>
+
+  <aside id="atiearnTelegramJoinPopup" role="dialog" aria-live="polite" aria-label="Telegram channel invitation">
+    <h3 class="tg-join-title">আমাদের Telegram চ্যানেলে জয়েন করুন</h3>
+    <p class="tg-join-copy">নতুন আপডেট, গুরুত্বপূর্ণ ঘোষণা ও খবর পেতে আমাদের Telegram চ্যানেলে যুক্ত থাকুন।</p>
+    <a class="tg-join-link" href="https://t.me/atiearnbd7" target="_blank" rel="noopener noreferrer">
+      <i class="fa-brands fa-telegram"></i> Telegram-এ Join করুন
+    </a>
+    <button class="tg-join-confirm" type="button" onclick="atiearnConfirmTelegramJoin()">
+      <i class="fa-solid fa-check"></i> আমি জয়েন করেছি
+    </button>
+    <button class="tg-join-later" type="button" onclick="atiearnSnoozeTelegramJoin()">পরে দেখব</button>
+  </aside>
 
   <section id="activationGate" hidden aria-hidden="true"></section>
 </body>
