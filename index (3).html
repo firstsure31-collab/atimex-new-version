@@ -1120,7 +1120,7 @@
           <div class="balance-amount">৳ 0.00</div>
           <div class="balance-foot">Approved deposits + earned BDT rewards − withdrawal requests</div>
           <div class="wallet-actions">
-            <button class="gbtn" onclick="atiearnOpenWithdrawPopup()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
+            <button class="gbtn" id="walletWithdrawButton" onclick="atiearnOpenWithdrawPopup()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
             <button class="gbtn soft" onclick="filterTransactions('all')"><i class="fa-solid fa-clock-rotate-left"></i> Activity</button>
           </div>
         </div>
@@ -1269,7 +1269,7 @@
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('leaderboard')"><span class="service-icon gold"><i class="fa-solid fa-trophy"></i></span><span class="service-copy"><b>Leaderboard</b><small>ATIEARNBD top contributors</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('vip')"><span class="service-icon violet"><i class="fa-solid fa-bolt"></i></span><span class="service-copy"><b>VIP Task</b><small>Premium-style activity tasks</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>My Network</b><small>Referral team details</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>Referral Program</b><small>Referral code, active members & wallet</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" id="redeemCodeServiceRow" onclick="openProfilePopup('redeem')"><span class="service-icon blue"><i class="fa-solid fa-ticket"></i></span><span class="service-copy"><b>Redeem Code</b><small id="redeemCodeSubtitle">Claim bonus rewards</small></span><span class="profile-soon is-locked" id="redeemCodeLockedBadge" hidden><i class="fa-solid fa-lock"></i> LOCKED</span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
 
@@ -1350,6 +1350,11 @@
           <input class="payment-field" id="demoSenderNumber" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="off">
           <label class="payment-field-label" for="demoTrxId">TRANSACTION ID</label>
           <input class="payment-field" id="demoTrxId" type="text" maxlength="20" placeholder="Enter transaction ID" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+          <div id="activationReferralWrap" hidden>
+            <label class="payment-field-label" for="activationReferralCode">REFERRAL CODE (OPTIONAL)</label>
+            <input class="payment-field" id="activationReferralCode" type="text" maxlength="12" placeholder="Enter member referral code" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+            <small style="display:block;margin-top:5px;color:#758195;font-size:9px">Valid code দিলে activation approve হওয়ার পর আপনি ৳20 এবং referrer ৳50 Referral Wallet-এ পাবে।</small>
+          </div>
           <button class="gbtn full" id="paymentSubmitBtn" style="margin-top:13px" onclick="submitDemoPaymentRequest()"><i class="fa-solid fa-shield-check"></i> SUBMIT REQUEST</button>
           <div id="demoPaymentStatus" class="demo-payment-status" hidden></div>
           <p class="payment-footnote">.</p>
@@ -1655,6 +1660,10 @@
       if(status){status.hidden=true;status.textContent="";}
       document.getElementById("demoSenderNumber").value="";
       document.getElementById("demoTrxId").value="";
+      const referralWrap=document.getElementById("activationReferralWrap");
+      const referralInput=document.getElementById("activationReferralCode");
+      if(referralWrap)referralWrap.hidden=paymentContext.type!=="activation";
+      if(referralInput)referralInput.value="";
       document.getElementById("paymentBackBtn").innerHTML='<i class="fa-solid fa-arrow-left"></i>';
     }
     async function copyPaymentNumber(){
@@ -1690,9 +1699,16 @@
       if(!amount){showToast("সঠিক amount দিন (কমপক্ষে ৳ 100)।");return;}
       const sender=(document.getElementById("demoSenderNumber").value||"").replace(/\s+/g,"");
       const trx=(document.getElementById("demoTrxId").value||"").trim().toUpperCase();
+      const submittedType=paymentContext.type;
+      const referralCode=submittedType==="activation"?(document.getElementById("activationReferralCode")?.value||"").trim().toUpperCase():"";
       if(!/^01[3-9][0-9]{8}$/.test(sender)){showToast("Sender number হিসেবে ১১ ডিজিট লিখুন।");return;}
       if(!/^[A-Z0-9]{6,20}$/.test(trx)){showToast("একটি valid TrxID লিখুন।");return;}
-      const submittedType=paymentContext.type;
+      if(referralCode){
+        if(!/^AT[A-Z0-9]{8}$/.test(referralCode)){showToast("Referral code format সঠিক নয়।");return;}
+        const {data:referralCheck,error:referralError}=await atiearnSupabase.rpc("lookup_referral_code",{p_code:referralCode});
+        if(referralError) {showToast(referralError.message||"Referral code যাচাই করা যায়নি।");return;}
+        if(!referralCheck?.valid){showToast(referralCheck?.message||"Referral code valid নয়।");return;}
+      }
       const requestType=submittedType==="package"?"package":submittedType==="activation"?"activation":"deposit";
       const row={
         user_id:atiearnUser.id,
@@ -1701,7 +1717,8 @@
         amount:amount,
         sender_number:sender,
         trx_id:trx,
-        status:"pending"
+        status:"pending",
+        ...(referralCode?{referral_code:referralCode}:{})
       };
       const status=document.getElementById("demoPaymentStatus");
       const button=document.getElementById("paymentSubmitBtn");
@@ -1714,6 +1731,7 @@
           atiearnActivationPending=true;
           document.getElementById("demoSenderNumber").value="";
           document.getElementById("demoTrxId").value="";
+          const referralInput=document.getElementById("activationReferralCode");if(referralInput)referralInput.value="";
           closePaymentScreen();
           atiearnRenderActivationGate();
           showToast("Activation request জমা হয়েছে। Admin verification pending.");
@@ -2885,7 +2903,7 @@
       if (!atiearnUser) return;
       const userId = atiearnUser.id;
       const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, walletTxResult, activationResult] = await Promise.all([
-        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active,telegram_join_confirmed").eq("id", userId).maybeSingle(),
+        atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active,telegram_join_confirmed,referral_code").eq("id", userId).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
@@ -2965,6 +2983,7 @@
       if(walletBalance)walletBalance.textContent=atiearnBalance.toLocaleString("en-BD")+" BDT";
       const walletTag=document.querySelector(".live-tag");
       if(walletTag)walletTag.textContent="MAIN BALANCE";
+      atiearnRefreshWithdrawStatus().catch(error=>console.warn("Withdraw status load failed:",error));
       const walletFoot=document.querySelector(".balance-foot");
       if(walletFoot)walletFoot.textContent="Available BDT · withdrawal amount and fee are deducted when requested";
       atiearnRenderActivationGate();
@@ -3209,16 +3228,83 @@
     ];
     let atiearnWithdrawSelected = null;
     let atiearnWithdrawSubmitting = false;
+    let atiearnWithdrawPolicy = null;
 
-    function atiearnOpenWithdrawPopup() {
+    async function atiearnRefreshWithdrawStatus(){
+      if(!atiearnUser)return null;
+      const {data,error}=await atiearnSupabase.rpc("get_withdrawal_status");
+      if(error)throw error;
+      atiearnWithdrawPolicy=data||null;
+      const btn=document.getElementById("walletWithdrawButton");
+      if(btn){
+        const locked=Boolean(data?.locked);
+        btn.style.opacity=locked?".48":"";
+        btn.style.filter=locked?"grayscale(1)":"";
+        btn.style.background=locked?"#e5e8ed":"";
+        btn.style.color=locked?"#626d7b":"";
+        btn.title=locked
+          ?(data.lock_reason==="cooldown"?"২৪ ঘণ্টার cooldown শেষ হলে Withdraw খুলবে।":"প্রয়োজনীয় Active Referral পূরণ হলে Withdraw খুলবে।")
+          :"Withdraw";
+        btn.innerHTML=locked
+          ?'<i class="fa-solid fa-lock"></i> Withdraw Locked'
+          :'<i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw';
+      }
+      return data;
+    }
+
+    async function atiearnOpenReferralPanel(){
+      document.getElementById("modalTitle").textContent="Referral Program";
+      document.getElementById("modalBody").innerHTML='<div class="popup-empty"><b>Referral details loading…</b></div>';
+      document.getElementById("actionModal").classList.add("show");
+      atiearnUpdateScrollLock();
+      try{
+        const {data,error}=await atiearnSupabase.rpc("get_my_referral_summary");
+        if(error)throw error;
+        const code=String(data?.referral_code||"");
+        const referrals=Array.isArray(data?.referrals)?data.referrals:[];
+        document.getElementById("modalBody").innerHTML=
+          '<div class="profile-popup-stats">'+
+            '<div class="profile-popup-stat"><small>TOTAL REFERRALS</small><b>'+Number(data?.total_referrals||0)+'</b></div>'+
+            '<div class="profile-popup-stat"><small>ACTIVE REFERRALS</small><b>'+Number(data?.active_referrals||0)+'</b></div>'+
+            '<div class="profile-popup-stat"><small>REFERRAL WALLET</small><b>'+atiearnFormatTaka(data?.referral_wallet_balance||0)+'</b></div>'+
+          '</div>'+
+          '<div class="profile-popup-card"><strong>Your personal referral code</strong><small>এই কোডটি নতুন সদস্যকে দিন। Activation request-এ কোডটি দিলে এবং Admin activation approve করলে referral active হবে।</small>'+
+          '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input class="popup-select" id="myReferralCode" readonly value="'+atiearnEscapeHtml(code)+'" style="font-weight:900;letter-spacing:1px;text-align:center"><button type="button" class="gbtn" onclick="atiearnCopyReferralCode()"><i class="fa-regular fa-copy"></i> Copy</button></div></div>'+
+          '<div class="popup-note">প্রতি verified Active Referral-এর জন্য Referrer Referral Wallet-এ ৳50 পাবে। নতুন সদস্য পাবে ৳20 main wallet bonus।</div>'+
+          (referrals.length?'<div class="profile-popup-list">'+referrals.map(r=>'<div class="profile-popup-row"><i class="fa-solid fa-user-check"></i><span><b>'+atiearnEscapeHtml(r.name||"Member")+'</b><small>ACTIVE · '+new Date(r.created_at).toLocaleDateString()+'</small></span><b style="color:#13834d">৳50</b></div>').join("")+'</div>':'<div class="popup-empty"><i class="fa-solid fa-people-group"></i><b>No active referrals yet</b><small>আপনার referral code share করলে এখানে active member দেখা যাবে।</small></div>');
+      }catch(error){
+        document.getElementById("modalBody").innerHTML='<div class="popup-empty"><b>Referral data load হয়নি</b><small>'+atiearnEscapeHtml(error.message||"আবার চেষ্টা করুন।")+'</small></div>';
+      }
+    }
+
+    async function atiearnCopyReferralCode(){
+      const code=document.getElementById("myReferralCode")?.value||"";
+      if(!code)return;
+      try{await navigator.clipboard.writeText(code);showToast("Referral code copied.");}
+      catch(_){const input=document.getElementById("myReferralCode");input?.select();showToast("Code select করা হয়েছে, Copy করুন।");}
+    }
+
+    async function atiearnOpenWithdrawPopup() {
       if(!atiearnRequireLogin()) return;
       atiearnWithdrawSelected = null;
+      let policy=null;
+      try{policy=await atiearnRefreshWithdrawStatus();}
+      catch(error){showToast(error.message||"Withdraw status load হয়নি।");return;}
+      if(policy?.locked){
+        const body=policy.lock_reason==="cooldown"
+          ?'আপনার পরবর্তী Withdraw চালু হবে: <b>'+new Date(policy.cooldown_until).toLocaleString()+'</b>। প্রতিটি স্বাভাবিক Withdraw request-এর পর ২৪ ঘণ্টা বিরতি থাকবে।'
+          :'এই Withdraw milestone unlock করতে <b>'+(Number(policy.required_referrals||0)-Number(policy.active_referrals||0))+'</b>টি Active Referral আরও প্রয়োজন। আপনার Active Referral: <b>'+Number(policy.active_referrals||0)+'</b>। Referral Program থেকে আপনার code কপি করুন।';
+        openAction("Withdraw Locked",'<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Withdraw temporarily locked</strong><small>'+body+'</small></div><button class="gbtn full" onclick="closeAction();openProfilePopup(\'network\')">Open Referral Program</button>');
+        return;
+      }
       const cards = ATIEARN_WITHDRAW_OPTIONS.map((o,i)=>
         '<button type="button" class="profile-popup-stat wd-option" id="wdOpt'+i+'" onclick="atiearnSelectWithdrawAmount('+i+')"><small>WITHDRAW</small><b>'+atiearnFormatTaka(o.amount)+'</b><small style="margin-top:4px">Fee '+atiearnFormatTaka(o.fee)+' · Total '+atiearnFormatTaka(o.amount+o.fee)+'</small></button>'
       ).join("");
+      const nextWarning=Number(policy?.required_referrals||0)>Number(policy?.active_referrals||0)
+        ?'<div class="popup-note">সতর্কতা: এটি আপনার Withdraw #'+Number(policy.next_withdrawal)+'। Submit করলে '+Number(policy.required_referrals)+'টি Active Referral না থাকলে আবেদন auto-reject হবে।</div>':'';
       document.getElementById("modalTitle").textContent = "Withdraw";
       document.getElementById("modalBody").innerHTML =
-        '<p>একটি amount বেছে নিন। Request submit করলেই amount + fee main BDT balance থেকে reserve হবে।</p><div class="popup-note">Available main balance: '+atiearnFormatTaka(atiearnBalance)+'</div>' +
+        '<p>একটি amount বেছে নিন। Request submit করলেই amount + fee main BDT balance থেকে reserve হবে।</p><div class="popup-note">Available main balance: '+atiearnFormatTaka(atiearnBalance)+'</div>'+nextWarning+
         '<div class="profile-popup-stats">'+cards+'</div>' +
         '<label for="wdMethod" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin-top:6px">PAYMENT METHOD</label>' +
         '<select id="wdMethod" class="popup-select"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Upay">Upay</option></select>' +
@@ -3262,7 +3348,12 @@
         if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
         atiearnRenderDashboard();
         closeAction();
-        showToast(atiearnFormatTaka(data?.deducted||option.amount+option.fee)+" main balance থেকে reserve হয়েছে। Admin payment পাঠিয়ে approve করবেন।");
+        if(data?.status==="rejected"){
+          showToast("Withdraw auto-rejected · "+Number(data.required_referrals||0)+"টি Active Referral প্রয়োজন।");
+        }else{
+          showToast(atiearnFormatTaka(data?.deducted||option.amount+option.fee)+" main balance থেকে reserve হয়েছে। Admin payment পাঠিয়ে approve করবেন।");
+        }
+        atiearnRefreshWithdrawStatus().catch(error=>console.warn("Withdraw status refresh failed:",error));
       } catch(error) {
         const message = error && error.code==="23505" ? "আপনার একটি withdraw request আগে থেকেই pending আছে।"
           : error && error.code==="23514" ? "এই withdraw amount বৈধ নয়।"
@@ -3431,7 +3522,11 @@
           "আপনার main BDT balance, deposits, rewards এবং withdrawal history Wallet tab-এ দেখা যাবে।");
         return;
       }
-      if(key==="network" || key==="redeem" || key==="leaderboard" || key==="vip") {
+      if(key==="network") {
+        atiearnOpenReferralPanel();
+        return;
+      }
+      if(key==="redeem" || key==="leaderboard" || key==="vip") {
         openAction("Not connected yet","এই feature-এর জন্য verified policy ও আলাদা secure backend প্রয়োজন। এখনো live নয়।");
         return;
       }
