@@ -3834,7 +3834,7 @@ function atiearnAdminRenderStats(){
 function atiearnAdminRenderCurrent(){
  const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase(),tab=atiearnAdminState.tab;
  const map={members:"aaMembersList",support:"aaSupportList",withdraw:"aaWithdrawList",activation:"aaActivationList",package:"aaPackageList",deposit:"aaDepositList",redeem:"aaRedeemCodesList"},el=document.getElementById(map[tab]);if(!el)return;
- if(tab==="redeem")return;
+ if(tab==="redeem"){atiearnAdminRenderRedeemCodes();return;}
  if(tab==="withdraw"||tab==="activation"||tab==="package"||tab==="deposit"){atiearnAdminRenderPayments(tab,el,q);return;}
  if(tab==="members"){
   const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.email,x.id].join(" ").toLowerCase().includes(q));
