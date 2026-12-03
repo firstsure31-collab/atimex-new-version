@@ -2936,9 +2936,138 @@
       const language = prefResult.data?.language || "system";
       atiearnStorageSet("atiearnbd_profile_currency", currency);
       atiearnStorageSet("atiearnbd_profile_language", language);
+      atiearnStartLanguageObserver();
+      atiearnApplyLanguage();
       atiearnRenderDashboard();
       // Notifications are secondary; do not keep the main dashboard waiting for them.
       atiearnLoadNotifications().catch(error => console.warn("ATIEARNBD notifications load failed:", error));
+    }
+
+    const ATIEARN_FX_RATES = { USD:124.75, EUR:135.45355 };
+    const ATIEARN_I18N = {
+      bn:{
+        "MEMBER DASHBOARD":"সদস্য ড্যাশবোর্ড","Welcome to":"স্বাগতম","Your activity, verified rewards and account updates.":"আপনার কার্যক্রম, যাচাইকৃত পুরস্কার ও অ্যাকাউন্ট আপডেট।",
+        "MAIN WALLET BALANCE":"মূল ওয়ালেট ব্যালেন্স","ACCOUNT OVERVIEW":"অ্যাকাউন্ট সংক্ষিপ্তসার","Your current main BDT wallet balance":"আপনার বর্তমান মূল BDT ওয়ালেট ব্যালেন্স",
+        "EXPLORE TASKS":"টাস্ক দেখুন","OPEN WALLET":"ওয়ালেট খুলুন","ACCOUNT INACTIVE":"অ্যাকাউন্ট নিষ্ক্রিয়","ONE-TIME ACTIVATION":"একবারের অ্যাক্টিভেশন",
+        "Account Activation Required":"অ্যাকাউন্ট অ্যাক্টিভ করা প্রয়োজন","Admin approval required":"অ্যাডমিনের অনুমোদন প্রয়োজন","ACTIVATE ACCOUNT · ৳100":"অ্যাকাউন্ট অ্যাক্টিভ করুন · ৳১০০",
+        "TASKS DONE":"সম্পন্ন টাস্ক","CHECK-IN STREAK":"চেক-ইন ধারাবাহিকতা","Quick Access":"দ্রুত প্রবেশ","YOUR TOOLS":"আপনার টুলস",
+        "Tasks":"টাস্ক","Wallet":"ওয়ালেট","Help Centre":"সহায়তা কেন্দ্র","Wallet transparency":"ওয়ালেটের স্বচ্ছ হিসাব",
+        "YOUR ACCOUNT LEDGER":"আপনার অ্যাকাউন্ট হিসাব","Your available BDT balance, deposits and withdrawal history.":"আপনার BDT ব্যালেন্স, ডিপোজিট ও উইথড্র ইতিহাস।",
+        "LIVE WALLET":"লাইভ ওয়ালেট","Approved deposits + earned BDT rewards − withdrawal requests":"অনুমোদিত ডিপোজিট + অর্জিত BDT পুরস্কার − উইথড্র অনুরোধ",
+        "Withdraw":"উইথড্র","Activity":"কার্যক্রম","DEPOSIT / ADD FUNDS":"ডিপোজিট / টাকা যোগ করুন","Activity History":"কার্যক্রমের ইতিহাস",
+        "ACCOUNT ACTIVITY":"অ্যাকাউন্ট কার্যক্রম","All activity":"সব কার্যক্রম","Rewards":"পুরস্কার","Payouts":"পেমেন্ট",
+        "No transaction yet":"এখনো কোনো লেনদেন নেই","Your wallet transactions and verified rewards will appear here.":"আপনার ওয়ালেট লেনদেন ও যাচাইকৃত পুরস্কার এখানে দেখা যাবে।",
+        "ATIEARNBD UPDATES":"ATIEARNBD আপডেট","Coming Soon":"শীঘ্রই আসছে","New tasks and activities will be available here soon.":"নতুন টাস্ক ও কার্যক্রম শিগগির এখানে পাওয়া যাবে।",
+        "SERVER PACKAGES":"সার্ভার প্যাকেজ","My Servers":"আমার সার্ভার","Choose Your Package":"আপনার প্যাকেজ বেছে নিন",
+        "PACKAGE DURATION":"প্যাকেজের মেয়াদ","BUY NOW":"এখনই কিনুন","Purchase History":"ক্রয়ের ইতিহাস","ACTIVATION HISTORY":"অ্যাক্টিভেশন ইতিহাস",
+        "PERSONAL ACCOUNT":"ব্যক্তিগত অ্যাকাউন্ট","My Profile":"আমার প্রোফাইল","MEMBER PROFILE":"সদস্য প্রোফাইল",
+        "MEMBER LEVEL":"সদস্যের স্তর","MAIN BALANCE":"মূল ব্যালেন্স","Admin Panel":"অ্যাডমিন প্যানেল",
+        "Administrator controls & management":"অ্যাডমিন নিয়ন্ত্রণ ও ব্যবস্থাপনা","Financial Services":"আর্থিক সেবা","WALLET & RECORDS":"ওয়ালেট ও রেকর্ড",
+        "Manage all balances":"সব ব্যালেন্স পরিচালনা করুন","Fixed Salary":"নির্ধারিত বেতন","Request weekly salary":"সাপ্তাহিক বেতনের অনুরোধ",
+        "Withdraw Records":"উইথড্র রেকর্ড","All withdraw history":"সব উইথড্র ইতিহাস","Community & Rewards":"কমিউনিটি ও পুরস্কার",
+        "MEMBER ACTIVITY":"সদস্য কার্যক্রম","Leaderboard":"লিডারবোর্ড","ATIEARNBD top contributors":"ATIEARNBD-এর শীর্ষ অবদানকারী",
+        "VIP Task":"VIP টাস্ক","Premium-style activity tasks":"বিশেষ কার্যক্রমের টাস্ক","Referral Program":"রেফারেল প্রোগ্রাম",
+        "Referral code, active members & wallet":"রেফারেল কোড, সক্রিয় সদস্য ও ওয়ালেট","Redeem Code":"রিডিম কোড","Claim bonus rewards":"বোনাস পুরস্কার নিন",
+        "Support & Security":"সহায়তা ও নিরাপত্তা","HELP & PREFERENCES":"সহায়তা ও পছন্দসমূহ","Customer Service":"গ্রাহক সহায়তা",
+        "Member support information":"সদস্য সহায়তার তথ্য","ATIEARNBD App":"ATIEARNBD অ্যাপ","Install app on this phone":"এই ফোনে অ্যাপ ইনস্টল করুন",
+        "Currency":"মুদ্রা","Language":"ভাষা","Security Center":"নিরাপত্তা কেন্দ্র","Protect your account":"আপনার অ্যাকাউন্ট সুরক্ষিত রাখুন",
+        "Secure Logout":"নিরাপদে লগআউট","Home":"হোম","Server":"সার্ভার","Profile":"প্রোফাইল",
+        "Save Preference":"পছন্দ সংরক্ষণ করুন","CURRENCY PREFERENCE":"মুদ্রার পছন্দ","DISPLAY CURRENCY":"প্রদর্শনের মুদ্রা",
+        "LANGUAGE PREFERENCE":"ভাষার পছন্দ","বাংলা":"বাংলা","English":"ইংরেজি","हिन्दी":"হিন্দি",
+        "No active package status":"কোনো সক্রিয় প্যাকেজ নেই","Package activity will appear here after activation.":"অ্যাক্টিভেশনের পর প্যাকেজের তথ্য এখানে দেখা যাবে।",
+        "Email not connected yet":"ইমেইল এখনো সংযুক্ত হয়নি","ACCOUNT ACTIVE":"অ্যাকাউন্ট সক্রিয়","MAIN BDT BALANCE":"মূল BDT ব্যালেন্স",
+        "Tasks Done":"সম্পন্ন টাস্ক","Check-in Streak":"চেক-ইন ধারাবাহিকতা"
+      },
+      hi:{
+        "MEMBER DASHBOARD":"सदस्य डैशबोर्ड","Welcome to":"आपका स्वागत है","Your activity, verified rewards and account updates.":"आपकी गतिविधि, सत्यापित पुरस्कार और खाता अपडेट।",
+        "MAIN WALLET BALANCE":"मुख्य वॉलेट बैलेंस","ACCOUNT OVERVIEW":"खाते का सारांश","Your current main BDT wallet balance":"आपका वर्तमान मुख्य BDT वॉलेट बैलेंस",
+        "EXPLORE TASKS":"कार्य देखें","OPEN WALLET":"वॉलेट खोलें","ACCOUNT INACTIVE":"खाता निष्क्रिय","ONE-TIME ACTIVATION":"एक बार सक्रियण",
+        "Account Activation Required":"खाता सक्रिय करना आवश्यक है","Admin approval required":"एडमिन की मंज़ूरी आवश्यक है","ACTIVATE ACCOUNT · ৳100":"खाता सक्रिय करें · ৳100",
+        "TASKS DONE":"पूरे किए गए कार्य","CHECK-IN STREAK":"चेक-इन क्रम","Quick Access":"त्वरित पहुँच","YOUR TOOLS":"आपके टूल",
+        "Tasks":"कार्य","Wallet":"वॉलेट","Help Centre":"सहायता केंद्र","Wallet transparency":"वॉलेट विवरण",
+        "YOUR ACCOUNT LEDGER":"आपके खाते का विवरण","Your available BDT balance, deposits and withdrawal history.":"आपका उपलब्ध BDT बैलेंस, जमा और निकासी इतिहास।",
+        "LIVE WALLET":"लाइव वॉलेट","Approved deposits + earned BDT rewards − withdrawal requests":"स्वीकृत जमा + अर्जित BDT पुरस्कार − निकासी अनुरोध",
+        "Withdraw":"निकासी","Activity":"गतिविधि","DEPOSIT / ADD FUNDS":"जमा / पैसे जोड़ें","Activity History":"गतिविधि इतिहास",
+        "ACCOUNT ACTIVITY":"खाता गतिविधि","All activity":"सभी गतिविधियाँ","Rewards":"पुरस्कार","Payouts":"भुगतान",
+        "No transaction yet":"अभी कोई लेन-देन नहीं","Your wallet transactions and verified rewards will appear here.":"आपके वॉलेट लेन-देन और सत्यापित पुरस्कार यहाँ दिखेंगे।",
+        "ATIEARNBD UPDATES":"ATIEARNBD अपडेट","Coming Soon":"जल्द आ रहा है","New tasks and activities will be available here soon.":"नए कार्य और गतिविधियाँ जल्द यहाँ उपलब्ध होंगी।",
+        "SERVER PACKAGES":"सर्वर पैकेज","My Servers":"मेरे सर्वर","Choose Your Package":"अपना पैकेज चुनें",
+        "PACKAGE DURATION":"पैकेज अवधि","BUY NOW":"अभी खरीदें","Purchase History":"खरीद इतिहास","ACTIVATION HISTORY":"सक्रियण इतिहास",
+        "PERSONAL ACCOUNT":"व्यक्तिगत खाता","My Profile":"मेरी प्रोफ़ाइल","MEMBER PROFILE":"सदस्य प्रोफ़ाइल",
+        "MEMBER LEVEL":"सदस्य स्तर","MAIN BALANCE":"मुख्य बैलेंस","Admin Panel":"एडमिन पैनल",
+        "Administrator controls & management":"एडमिन नियंत्रण और प्रबंधन","Financial Services":"वित्तीय सेवाएँ","WALLET & RECORDS":"वॉलेट और रिकॉर्ड",
+        "Manage all balances":"सभी बैलेंस प्रबंधित करें","Fixed Salary":"निश्चित वेतन","Request weekly salary":"साप्ताहिक वेतन अनुरोध",
+        "Withdraw Records":"निकासी रिकॉर्ड","All withdraw history":"निकासी का पूरा इतिहास","Community & Rewards":"समुदाय और पुरस्कार",
+        "MEMBER ACTIVITY":"सदस्य गतिविधि","Leaderboard":"लीडरबोर्ड","ATIEARNBD top contributors":"ATIEARNBD के शीर्ष योगदानकर्ता",
+        "VIP Task":"VIP कार्य","Premium-style activity tasks":"विशेष गतिविधि कार्य","Referral Program":"रेफरल कार्यक्रम",
+        "Referral code, active members & wallet":"रेफरल कोड, सक्रिय सदस्य और वॉलेट","Redeem Code":"रिडीम कोड","Claim bonus rewards":"बोनस पुरस्कार प्राप्त करें",
+        "Support & Security":"सहायता और सुरक्षा","HELP & PREFERENCES":"सहायता और प्राथमिकताएँ","Customer Service":"ग्राहक सेवा",
+        "Member support information":"सदस्य सहायता जानकारी","ATIEARNBD App":"ATIEARNBD ऐप","Install app on this phone":"इस फ़ोन पर ऐप इंस्टॉल करें",
+        "Currency":"मुद्रा","Language":"भाषा","Security Center":"सुरक्षा केंद्र","Protect your account":"अपना खाता सुरक्षित रखें",
+        "Secure Logout":"सुरक्षित लॉगआउट","Home":"होम","Server":"सर्वर","Profile":"प्रोफ़ाइल",
+        "Save Preference":"पसंद सहेजें","CURRENCY PREFERENCE":"मुद्रा प्राथमिकता","DISPLAY CURRENCY":"प्रदर्शित मुद्रा",
+        "LANGUAGE PREFERENCE":"भाषा प्राथमिकता","English":"अंग्रेज़ी","हिन्दी":"हिन्दी",
+        "No active package status":"कोई सक्रिय पैकेज नहीं","Package activity will appear here after activation.":"सक्रियण के बाद पैकेज गतिविधि यहाँ दिखेगी।",
+        "Email not connected yet":"ईमेल अभी कनेक्ट नहीं है","MAIN BDT BALANCE":"मुख्य BDT बैलेंस"
+      }
+    };
+    const atiearnI18nOriginals = new WeakMap();
+    const atiearnI18nApplied = new WeakMap();
+    function atiearnCurrentLanguage(){
+      const value=atiearnStorageGet("atiearnbd_profile_language")||"en";
+      return value==="system"?"en":(value==="bn"||value==="hi"?value:"en");
+    }
+    function atiearnTranslateNode(node){
+      if(!node||node.nodeType!==3||!node.parentElement)return;
+      const tag=node.parentElement.tagName;
+      if(["SCRIPT","STYLE","NOSCRIPT","TEXTAREA"].includes(tag))return;
+      const current=node.nodeValue;
+      const last=atiearnI18nApplied.get(node);
+      let original=atiearnI18nOriginals.get(node);
+      if(last!==undefined&&current===last){
+        if(original===undefined)return;
+      }else{
+        original=current;
+        atiearnI18nOriginals.set(node,original);
+      }
+      const key=String(original||"").trim();
+      if(!key)return;
+      const dict=ATIEARN_I18N[atiearnCurrentLanguage()]||{};
+      const translated=dict[key]||original;
+      if(translated!==current){
+        node.nodeValue=translated;
+        atiearnI18nApplied.set(node,translated);
+      }else{
+        atiearnI18nApplied.set(node,current);
+      }
+    }
+    function atiearnApplyLanguage(root=document){
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+      nodes.forEach(atiearnTranslateNode);
+      document.documentElement.lang=atiearnCurrentLanguage();
+    }
+    let atiearnI18nObserver=null;
+    function atiearnStartLanguageObserver(){
+      if(atiearnI18nObserver||!document.body)return;
+      atiearnApplyLanguage();
+      atiearnI18nObserver=new MutationObserver(records=>{
+        for(const record of records){
+          if(record.type==="characterData")atiearnTranslateNode(record.target);
+          for(const node of record.addedNodes||[]){
+            if(node.nodeType===3)atiearnTranslateNode(node);
+            else if(node.nodeType===1)atiearnApplyLanguage(node);
+          }
+        }
+      });
+      atiearnI18nObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+    }
+    function atiearnFormatDisplayBalance(value){
+      const currency=atiearnStorageGet("atiearnbd_profile_currency")||"BDT";
+      const amount=Number(value||0);
+      if(currency==="USD")return "$"+(amount/ATIEARN_FX_RATES.USD).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+      if(currency==="EUR")return "€"+(amount/ATIEARN_FX_RATES.EUR).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+      return "৳ "+amount.toLocaleString("en-BD");
     }
 
     function atiearnTodayKey() {
@@ -2951,13 +3080,13 @@
       const streak = atiearnCalculateStreak();
       const values = {
         homeTasksDone: Math.min(4,done) + "/4",
-        homePoints: "৳ " + atiearnBalance.toLocaleString("en-BD"),
+        homePoints: atiearnFormatDisplayBalance(atiearnBalance),
         homeStreak: streak + " days",
         taskDoneCount: Math.min(4,done),
         taskProgressText: Math.round(Math.min(4,done)/4*100) + "%",
         homeProgressLabel: Math.min(4,done) + " of 4 completed",
-        profilePoints: "৳ " + atiearnBalance.toLocaleString("en-BD"),
-        profileRewardPoints: "৳ " + atiearnBalance.toLocaleString("en-BD"),
+        profilePoints: atiearnFormatDisplayBalance(atiearnBalance),
+        profileRewardPoints: atiearnFormatDisplayBalance(atiearnBalance),
         profileTasksDone: Math.min(4,done),
         profileStreak: streak + " days"
       };
@@ -2978,14 +3107,14 @@
       const daily=document.getElementById("taskBtnDaily");
       if(daily){daily.disabled=atiearnCheckins.includes(today);daily.textContent=daily.disabled?"CHECKED IN":"CHECK IN";}
       const balance=document.querySelector(".dash-balance");
-      if(balance)balance.textContent=atiearnBalance.toLocaleString("en-BD")+" BDT";
+      if(balance)balance.textContent=atiearnFormatDisplayBalance(atiearnBalance);
       const walletBalance=document.querySelector(".balance-amount");
-      if(walletBalance)walletBalance.textContent=atiearnBalance.toLocaleString("en-BD")+" BDT";
+      if(walletBalance)walletBalance.textContent=atiearnFormatDisplayBalance(atiearnBalance);
       const walletTag=document.querySelector(".live-tag");
       if(walletTag)walletTag.textContent="MAIN BALANCE";
       atiearnRefreshWithdrawStatus().catch(error=>console.warn("Withdraw status load failed:",error));
       const walletFoot=document.querySelector(".balance-foot");
-      if(walletFoot)walletFoot.textContent="Available BDT · withdrawal amount and fee are deducted when requested";
+      if(walletFoot)walletFoot.textContent=atiearnCurrentLanguage()==="bn"?"মূল হিসাব BDT-তে · উইথড্র অনুরোধে টাকা ও ফি কাটা হবে":(atiearnCurrentLanguage()==="hi"?"मूल हिसाब BDT में · निकासी अनुरोध पर राशि और शुल्क कटेगा":"Base ledger is BDT · withdrawal amount and fee are deducted when requested");
       atiearnRenderActivationGate();
     }
 
@@ -3029,7 +3158,15 @@
       const {error}=await atiearnSupabase.from("profile_preferences").upsert(patch,{onConflict:"user_id"});
       if(error){showToast(error.message);return;}
       atiearnStorageSet("atiearnbd_profile_"+key,select.value);
-      showToast("Preference account-এ save হয়েছে।");
+      if(key==="currency")atiearnRenderDashboard();
+      if(key==="language"){
+        atiearnApplyLanguage();
+        atiearnApplyLanguage(document.getElementById("actionModal"));
+        const msg=select.value==="bn"?"ভাষা সংরক্ষণ হয়েছে।":select.value==="hi"?"भाषा सहेजी गई।":"Language preference saved.";
+        showToast(msg);
+      }else{
+        showToast(atiearnCurrentLanguage()==="bn"?"মুদ্রার পছন্দ সংরক্ষণ হয়েছে।":atiearnCurrentLanguage()==="hi"?"मुद्रा प्राथमिकता सहेजी गई।":"Currency preference saved.");
+      }
       closeAction();
     }
 
@@ -3492,15 +3629,23 @@
         return;
       }
       if(key==="currency" || key==="language") {
-        const value=atiearnStorageGet("atiearnbd_profile_"+key)||(key==="currency"?"BDT":"system");
-        const label=key==="currency"?"Currency":"Language";
-        const options=key==="currency"?'<option value="BDT">BDT</option>':'<option value="system">System</option><option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>';
-        const selectId=key==="currency"?"profileCurrency":"profileLanguage";
+        const value=atiearnStorageGet("atiearnbd_profile_"+key)||(key==="currency"?"BDT":"en");
+        const isCurrency=key==="currency";
+        const label=isCurrency?(atiearnCurrentLanguage()==="bn"?"মুদ্রা":atiearnCurrentLanguage()==="hi"?"मुद्रा":"Currency"):(atiearnCurrentLanguage()==="bn"?"ভাষা":atiearnCurrentLanguage()==="hi"?"भाषा":"Language");
+        const options=isCurrency
+          ?'<option value="BDT">BDT · Bangladeshi Taka</option><option value="USD">USD · US Dollar</option><option value="EUR">EUR · Euro</option>'
+          :'<option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>';
+        const selectId=isCurrency?"profileCurrency":"profileLanguage";
         document.getElementById("modalTitle").textContent=label;
-        document.getElementById("modalBody").innerHTML='<select id="'+selectId+'" class="popup-select">'+options+'</select><button class="gbtn full" onclick="saveProfilePreference(\''+key+'\',\''+selectId+'\')">Save Preference</button>';
+        const note=isCurrency
+          ?(atiearnCurrentLanguage()==="bn"?"এটি শুধু ব্যালেন্স দেখানোর মুদ্রা। আপনার আসল ব্যালেন্স, ডিপোজিট ও উইথড্র সবসময় BDT-তেই থাকবে। USD/EUR আনুমানিক রেফারেন্স রেটে দেখাবে।":atiearnCurrentLanguage()==="hi"?"यह केवल बैलेंस दिखाने की मुद्रा है। आपका वास्तविक बैलेंस, जमा और निकासी हमेशा BDT में रहेंगे। USD/EUR अनुमानित संदर्भ दर पर दिखेंगे।":"This changes display only. Your actual balance, deposits and withdrawals remain in BDT. USD/EUR values use approximate reference rates.")
+          :(atiearnCurrentLanguage()==="bn"?"ভাষা নির্বাচন করে Save করুন। পরেরবার লগইন বা রিফ্রেশ করলেও এই ভাষা থাকবে।":atiearnCurrentLanguage()==="hi"?"भाषा चुनें और सहेजें। अगली बार लॉगिन या रिफ्रेश करने पर भी यही भाषा रहेगी।":"Choose a language and save. It will remain selected after refresh and future logins.");
+        const rateNote=isCurrency?'<small style="display:block;margin:8px 0;color:#7c8798">Reference: 1 USD ≈ ৳124.75 · 1 EUR ≈ ৳135.45 (2 Dec 2026)</small>':"";
+        document.getElementById("modalBody").innerHTML='<p>'+note+'</p><label style="display:block;font-size:9px;font-weight:900;margin:10px 0 6px">'+(isCurrency?"DISPLAY CURRENCY":"LANGUAGE PREFERENCE")+'</label><select id="'+selectId+'" class="popup-select">'+options+'</select>'+rateNote+'<button class="gbtn full" onclick="saveProfilePreference(\''+key+'\',\''+selectId+'\')">'+(atiearnCurrentLanguage()==="bn"?"পছন্দ সংরক্ষণ করুন":atiearnCurrentLanguage()==="hi"?"पसंद सहेजें":"Save Preference")+'</button>';
         document.getElementById(selectId).value=value;
         document.getElementById("actionModal").classList.add("show");
         atiearnUpdateScrollLock();
+        atiearnApplyLanguage(document.getElementById("modalBody"));
         return;
       }
       if(key==="logout") {
