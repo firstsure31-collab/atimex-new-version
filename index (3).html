@@ -2884,16 +2884,17 @@
     async function atiearnLoadMember() {
       if (!atiearnUser) return;
       const userId = atiearnUser.id;
-      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, activationResult] = await Promise.all([
+      const [profileResult, prefResult, taskResult, checkinResult, ledgerResult, walletTxResult, activationResult] = await Promise.all([
         atiearnSupabase.from("profiles").select("id,full_name,mobile_number,avatar_path,balance,is_active,telegram_join_confirmed").eq("id", userId).maybeSingle(),
         atiearnSupabase.from("profile_preferences").select("currency,language").eq("user_id", userId).maybeSingle(),
         atiearnSupabase.from("task_completions").select("task_code,points_awarded,completed_at").eq("user_id", userId),
         atiearnSupabase.from("daily_checkins").select("checkin_date,points_awarded").eq("user_id", userId).order("checkin_date",{ascending:false}).limit(400),
         atiearnSupabase.from("activity_ledger").select("event_type,event_key,points,description,created_at").eq("user_id", userId).order("created_at",{ascending:false}).limit(100),
+        atiearnSupabase.from("wallet_transactions").select("direction,source_type,source_key,amount,description,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
         atiearnSupabase.from("payment_requests").select("id,status,created_at").eq("user_id",userId).eq("request_type","activation").order("created_at",{ascending:false}).limit(1).maybeSingle()
       ]);
       if (atiearnUser?.id !== userId) return;
-      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult,activationResult]) if (item.error) throw item.error;
+      for (const item of [profileResult,prefResult,taskResult,checkinResult,ledgerResult,walletTxResult,activationResult]) if (item.error) throw item.error;
       atiearnProfile = profileResult.data;
       atiearnRenderTelegramJoinPopup();
       atiearnActivationPending = activationResult.data?.status==="pending";
@@ -2902,7 +2903,7 @@
       atiearnCompleted = (taskResult.data || []).map(x => x.task_code);
       atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
       atiearnPoints = (ledgerResult.data || []).reduce((sum,x)=>sum+Number(x.points||0),0);
-      atiearnRenderActivityHistory(ledgerResult.data || []);
+      atiearnRenderActivityHistory(ledgerResult.data || [], walletTxResult.data || []);
       if (atiearnProfile) {
         const name = document.querySelector(".profile-identity h3");
         const email = document.querySelector(".profile-identity p");
@@ -3031,17 +3032,33 @@
       return count;
     }
 
-    function atiearnRenderActivityHistory(rows) {
+    function atiearnRenderActivityHistory(rows, walletRows=[]) {
       const host=document.getElementById("transactionRows");
       if(!host) return;
-      if(!rows.length) {
-        host.innerHTML='<div class="tx-row"><span class="tx-icon"><i class="fa-solid fa-clock"></i></span><span class="tx-copy"><b>No activity yet</b><small>Your verified activity will appear here.</small></span></div>';
+      const activity=(rows||[]).map(row=>({
+        created_at:row.created_at,description:row.description||"Verified activity reward",
+        amount:Number(row.points||0),direction:"credit",type:"reward",icon:"fa-star"
+      }));
+      const wallet=(walletRows||[]).map(row=>{
+        const credit=row.direction==="credit";
+        const source=String(row.source_type||"").toLowerCase();
+        return {
+          created_at:row.created_at,description:row.description||"Wallet transaction",
+          amount:Number(row.amount||0),direction:row.direction,
+          type:credit?"reward":"payout",
+          icon:source==="redeem_code"?"fa-ticket":(credit?"fa-arrow-down":"fa-arrow-up")
+        };
+      });
+      const merged=[...wallet,...activity].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      if(!merged.length) {
+        host.innerHTML='<div class="tx-row"><span class="tx-icon"><i class="fa-solid fa-clock"></i></span><span class="tx-copy"><b>No transaction yet</b><small>Your wallet transactions and verified rewards will appear here.</small></span></div>';
         return;
       }
-      host.innerHTML=rows.map(row=>{
+      host.innerHTML=merged.map(row=>{
         const date=new Date(row.created_at).toLocaleString();
-        const title=String(row.description||"Activity");
-        return '<div class="tx-row" data-tx-type="reward"><span class="tx-icon"><i class="fa-solid fa-star"></i></span><span class="tx-copy"><b>'+atiearnEscapeHtml(title)+'</b><small>'+date+'</small></span><b class="tx-amount">+'+Number(row.points)+' BDT</b></div>';
+        const credit=row.direction==="credit";
+        const amount=(credit?"+":"−")+atiearnFormatTaka(row.amount);
+        return '<div class="tx-row" data-tx-type="'+row.type+'"><span class="tx-icon '+(credit?"":"pending")+'"><i class="fa-solid '+row.icon+'"></i></span><span class="tx-copy"><b>'+atiearnEscapeHtml(String(row.description))+'</b><small>'+date+'</small></span><b class="tx-amount '+(credit?"":"neutral")+'">'+atiearnEscapeHtml(amount)+'</b></div>';
       }).join("");
     }
 
@@ -3725,7 +3742,7 @@ function atiearnAdminRenderRedeemCodes(){
   const badgeStyle=used?'background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#f87171;':'background:rgba(74,222,128,.13);border:1px solid rgba(74,222,128,.42);color:#4ade80;';
   const statusLabel=used?'USED':'UNUSED';
   const expiry=item.expires_at?'Expires '+new Date(item.expires_at).toLocaleString():'No expiry';
-  return '<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+(index+1)+'. '+atiearnAdminEscape(item.code)+' <span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:900;letter-spacing:.5px;'+badgeStyle+'">'+statusLabel+'</span></div><div class="aa-row-meta">Reward: '+atiearnAdminEscape(atiearnAdminTaka(item.reward_bdt))+' · Uses: '+Number(item.uses_count||0)+'/'+Number(item.max_uses||0)+'<br>'+atiearnAdminEscape(expiry)+' · Created '+new Date(item.created_at).toLocaleString()+'</div></div><button class="aa-action" type="button" data-redeem-copy="'+atiearnAdminEscape(item.code)+'">COPY</button></article>';
+  return '<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+(index+1)+'. '+atiearnAdminEscape(item.code)+' <span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:900;letter-spacing:.5px;'+badgeStyle+'">'+statusLabel+'</span></div><div class="aa-row-meta">Reward: '+atiearnAdminEscape(atiearnAdminTaka(item.reward_bdt))+' · Uses: '+Number(item.uses_count||0)+'/'+Number(item.max_uses||0)+'<br>'+atiearnAdminEscape(expiry)+' · Created '+new Date(item.created_at).toLocaleString()+(Array.isArray(item.used_by)&&item.used_by.length?'<br>Used by: '+item.used_by.map(u=>atiearnAdminEscape(u.full_name||u.user_id)).join(', '):'')+'</div></div><button class="aa-action" type="button" data-redeem-copy="'+atiearnAdminEscape(item.code)+'">COPY</button></article>';
  }).join(""):'<div class="aa-empty">No redeem codes have been created yet.</div>');
  document.getElementById("aaRedeemCopyAllButton")?.addEventListener("click",()=>atiearnAdminCopy(allCodes));
  list.querySelectorAll("[data-redeem-copy]").forEach(btn=>btn.addEventListener("click",()=>atiearnAdminCopy(btn.getAttribute("data-redeem-copy"))));
