@@ -3239,7 +3239,6 @@
         const key=atiearnCalendarDateKey(date);
         const isToday=key===today;
         const isChecked=checked.has(key);
-        const isFuture=key>today;
         const classes=["calendar-day",isChecked?"checked":"",isToday?"today":""].filter(Boolean).join(" ");
         const label=isChecked?"✓":String(day);
         cells+='<button type="button" class="'+classes+'" '+(isToday&&!isChecked?'onclick="atiearnRecordCalendarCheckin()"':"disabled")+' aria-label="'+key+(isChecked?", checked in":"")+'">'+label+'</button>';
@@ -3970,7 +3969,8 @@
         const {error}=await atiearnSupabase.auth.signOut();
         if(error) throw error;
         atiearnUser=null;atiearnProfile=null;atiearnRenderProfileAvatar(null);atiearnPoints=0;
-        atiearnCompleted=[];atiearnCheckins=[];atiearnLastMemberLoadAt=0;atiearnResetNotifications();
+        atiearnCompleted=[];atiearnCheckins=[];atiearnCalendarCheckins=[];atiearnLastMemberLoadAt=0;atiearnResetNotifications();
+        atiearnRenderCalendar();
         closeAction();
         openRegisterPreview();
         switchAuthMode("login");
