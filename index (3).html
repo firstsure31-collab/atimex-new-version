@@ -3689,7 +3689,7 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAction(); closePaymentScreen(); closeRegisterPreview(); } });
   
 /* ATIEARNBD ADMIN PANEL — Supabase RLS protected */
-const atiearnAdminState={tab:"members",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],paymentsError:"",counts:{members:0,payments:0,approved:0,rejected:0},loaded:false};
+const atiearnAdminState={tab:"members",withdrawMethod:"all",members:[],tasks:[],activity:[],support:[],payments:[],redeemCodes:[],paymentsError:"",counts:{members:0,payments:0,approved:0,rejected:0},loaded:false};
 function atiearnAdminEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function atiearnAdminSetStatus(message,isError=false){const el=document.getElementById("aaAdminStatus");if(el){el.textContent=message;el.style.color=isError?"#fda4af":"#81949e";}}
 function atiearnOpenAdminPanel(){
@@ -3701,6 +3701,35 @@ function atiearnOpenAdminPanel(){
  atiearnAdminRefresh();
 }
 function atiearnCloseAdminPanel(){const modal=document.getElementById("atiearnAdminModal");if(!modal)return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");setTimeout(()=>{if(!modal.classList.contains("open"))modal.style.display="none";atiearnUpdateScrollLock();},300);atiearnUpdateScrollLock();}
+async function atiearnAdminLoadRedeemCodes(){
+ const list=document.getElementById("aaRedeemCodesList");
+ if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){if(list)list.innerHTML='<div class="aa-empty">Admin access required.</div>';return;}
+ if(list)list.innerHTML='<div class="aa-empty">Loading saved redeem codes...</div>';
+ try{
+  const {data,error}=await atiearnSupabase.rpc("admin_list_redeem_codes");
+  if(error)throw error;
+  atiearnAdminState.redeemCodes=Array.isArray(data?.codes)?data.codes:[];
+  atiearnAdminRenderRedeemCodes();
+ }catch(error){
+  if(list)list.innerHTML='<div class="aa-empty">Redeem code list load failed: '+atiearnAdminEscape(error?.message||"Unknown error")+'</div>';
+ }
+}
+function atiearnAdminRenderRedeemCodes(){
+ const list=document.getElementById("aaRedeemCodesList");if(!list)return;
+ const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase();
+ const rows=(atiearnAdminState.redeemCodes||[]).filter(x=>[x.code,x.reward_bdt,x.uses_count,x.max_uses].join(" ").toLowerCase().includes(q));
+ const allCodes=rows.map(x=>String(x.code)).join("\n");
+ const header='<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+rows.length+' SAVED REDEEM CODES</div><div class="aa-row-meta">Used codes appear red · Unused codes appear green</div></div><button class="aa-action" type="button" id="aaRedeemCopyAllButton" '+(rows.length?'':'disabled')+'>COPY ALL</button></div>';
+ list.innerHTML=header+(rows.length?rows.map((item,index)=>{
+  const used=Number(item.uses_count||0)>0;
+  const badgeStyle=used?'background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#f87171;':'background:rgba(74,222,128,.13);border:1px solid rgba(74,222,128,.42);color:#4ade80;';
+  const statusLabel=used?'USED':'UNUSED';
+  const expiry=item.expires_at?'Expires '+new Date(item.expires_at).toLocaleString():'No expiry';
+  return '<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+(index+1)+'. '+atiearnAdminEscape(item.code)+' <span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:900;letter-spacing:.5px;'+badgeStyle+'">'+statusLabel+'</span></div><div class="aa-row-meta">Reward: '+atiearnAdminEscape(atiearnAdminTaka(item.reward_bdt))+' · Uses: '+Number(item.uses_count||0)+'/'+Number(item.max_uses||0)+'<br>'+atiearnAdminEscape(expiry)+' · Created '+new Date(item.created_at).toLocaleString()+'</div></div><button class="aa-action" type="button" data-redeem-copy="'+atiearnAdminEscape(item.code)+'">COPY</button></article>';
+ }).join(""):'<div class="aa-empty">No redeem codes have been created yet.</div>');
+ document.getElementById("aaRedeemCopyAllButton")?.addEventListener("click",()=>atiearnAdminCopy(allCodes));
+ list.querySelectorAll("[data-redeem-copy]").forEach(btn=>btn.addEventListener("click",()=>atiearnAdminCopy(btn.getAttribute("data-redeem-copy"))));
+}
 async function atiearnAdminCreateRedeemCode(event){
  if(event)event.preventDefault();
  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){showToast("Admin access denied.");return;}
@@ -3712,7 +3741,6 @@ async function atiearnAdminCreateRedeemCode(event){
  const expiryDays=expiryDaysValue==="0"?null:Number(expiryDaysValue);
  const status=document.getElementById("aaRedeemCreateStatus");
  const button=document.getElementById("aaRedeemCreateButton");
- const list=document.getElementById("aaRedeemCodesList");
  if(!/^[A-Z0-9]{2,16}$/.test(prefix)){showToast("Prefix ২–১৬ অক্ষরের A-Z বা 0-9 হতে হবে।");return;}
  if(!Number.isInteger(reward)||reward<1||reward>10000){showToast("Reward ৳1 থেকে ৳10,000-এর পূর্ণ সংখ্যা দিন।");return;}
  if(!Number.isInteger(quantity)||quantity<1||quantity>100){showToast("একবারে ১–১০০টি কোড তৈরি করা যাবে।");return;}
@@ -3721,21 +3749,13 @@ async function atiearnAdminCreateRedeemCode(event){
  if(button){button.disabled=true;button.textContent="CREATING "+quantity+" CODES...";}
  if(status){status.hidden=true;status.textContent="";}
  try{
-  const {data,error}=await atiearnSupabase.rpc("admin_create_redeem_codes",{
-   p_prefix:prefix,p_reward_bdt:reward,p_quantity:quantity,p_max_uses:maxUses,p_expiry_days:expiryDays
-  });
+  const {data,error}=await atiearnSupabase.rpc("admin_create_redeem_codes",{p_prefix:prefix,p_reward_bdt:reward,p_quantity:quantity,p_max_uses:maxUses,p_expiry_days:expiryDays});
   if(error)throw error;
-  const codes=Array.isArray(data?.codes)?data.codes:[];
-  if(!codes.length)throw new Error("কোনো কোড তৈরি হয়নি।");
-  const expiryLabel=data.expires_at?"Expires: "+new Date(data.expires_at).toLocaleString():"No expiry";
-  if(status){status.hidden=false;status.textContent="সফলভাবে "+codes.length+"টি কোড তৈরি হয়েছে · প্রতিটি ৳"+Number(reward).toLocaleString("en-BD")+" · "+expiryLabel;}
-  if(list){
-   const allCodes=codes.map(x=>String(x.code)).join("\n");
-   list.innerHTML='<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+codes.length+' REDEEM CODES CREATED</div><div class="aa-row-meta">৳'+Number(reward).toLocaleString("en-BD")+' each · Max uses '+maxUses+' · '+atiearnAdminEscape(expiryLabel)+'</div></div><button class="aa-action" type="button" id="aaRedeemCopyAllButton">COPY ALL</button></div>'+codes.map((item,index)=>'<div class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+(index+1)+'. '+atiearnAdminEscape(item.code)+'</div><div class="aa-row-meta">৳'+Number(item.reward_bdt).toLocaleString("en-BD")+' · Max uses '+Number(item.max_uses)+'</div></div><button class="aa-action" type="button" data-redeem-copy="'+atiearnAdminEscape(item.code)+'">COPY</button></div>').join("");
-   document.getElementById("aaRedeemCopyAllButton")?.addEventListener("click",()=>atiearnAdminCopy(allCodes));
-   list.querySelectorAll("[data-redeem-copy]").forEach(btn=>btn.addEventListener("click",()=>atiearnAdminCopy(btn.getAttribute("data-redeem-copy"))));
-  }
-  showToast(codes.length+"টি redeem code তৈরি হয়েছে।");
+  const count=Number(data?.count||0);
+  if(!count)throw new Error("কোনো কোড তৈরি হয়নি।");
+  if(status){status.hidden=false;status.textContent="সফলভাবে "+count+"টি কোড তৈরি হয়েছে। নিচের স্থায়ী লিস্টে কোডগুলো দেখতে পারবে।";}
+  await atiearnAdminLoadRedeemCodes();
+  showToast(count+"টি redeem code তৈরি হয়েছে।");
  }catch(error){
   if(status){status.hidden=false;status.textContent=error?.message||"Redeem code তৈরি করা যায়নি।";}
   showToast(error?.message||"Redeem code তৈরি করা যায়নি।");
@@ -3751,6 +3771,7 @@ function atiearnAdminSwitchTab(tab){
  document.querySelectorAll("#atiearnAdminShell [data-aa-panel]").forEach(p=>p.classList.toggle("active",p.dataset.aaPanel===tab));
  const search=document.getElementById("aaAdminSearch");if(search)search.value="";
  atiearnAdminRenderCurrent();
+ if(tab==="redeem")atiearnAdminLoadRedeemCodes();
 }
 async function atiearnAdminEdgeError(error){
  let message=error?.message||"Edge Function request failed.";
