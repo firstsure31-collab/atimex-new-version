@@ -4051,6 +4051,8 @@ function atiearnAdminPaymentRowHtml(x){
   +'<br>'+(isWithdraw?'Account: ':'Sender: ')+atiearnAdminEscape(account||"—")+(copyValue?' <button class="aa-action" type="button" style="padding:3px 8px" onclick="atiearnAdminCopy(\''+copyValue+'\')">COPY</button>':'')
   +(isWithdraw&&Number(x.fee||0)?'<br>Fee: '+atiearnAdminEscape(atiearnAdminTaka(x.fee))+' · Total deducted: '+atiearnAdminEscape(atiearnAdminTaka(Number(x.amount)+Number(x.fee)))+' · Send: '+atiearnAdminEscape(atiearnAdminTaka(x.amount)):'')
   +(x.trx_id?'<br>TrxID: '+atiearnAdminEscape(x.trx_id):'')
+  +(x.referral_code?'<br>Referral code: '+atiearnAdminEscape(x.referral_code):'')
+  +(x.review_note?'<br>Review note: '+atiearnAdminEscape(x.review_note):'')
   +'<br>'+new Date(x.created_at).toLocaleString()+' · '+atiearnAdminEscape(status)
   +'</div></div>'+actions+'</article>';
 }
