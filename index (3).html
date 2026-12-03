@@ -1157,8 +1157,8 @@
       <section id="tabServer" class="page">
         <div class="eyebrow">SERVER PACKAGES</div>
         <h1 class="page-title">My Servers</h1>
-        <p class="page-subtitle">Starter, VIP ও Legend package-এর তথ্য এবং activation history.</p>
-        <div class="card server-hero"><h3>Choose Your Package</h3><p>সব প্যাকেজের মেয়াদ ৭ দিন। BUY NOW চাপলে payment method নির্বাচন করতে পারবেন। </p></div>
+        <p class="page-subtitle">আপনার পছন্দের server package এবং মেয়াদ নির্বাচন করুন।</p>
+        <div class="card server-hero"><h3>Choose Your Package</h3><p>প্রতিটি প্যাকেজে ৭, ১৫ ও ৩০ দিনের মেয়াদ রয়েছে। BUY NOW চাপলে মেয়াদ ও payment method নির্বাচন করতে পারবেন।</p></div>
         <div class="server-package-grid">
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 01</span></div>
@@ -1167,7 +1167,7 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 10,000</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnPremium" onclick="openPaymentMethods('package','premium')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnPremium" onclick="openPackageDurationPicker('premium')">BUY NOW</button>
           </article>
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 02</span></div>
@@ -1176,7 +1176,7 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 7,000</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnPlatinum" onclick="openPaymentMethods('package','platinum')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnPlatinum" onclick="openPackageDurationPicker('platinum')">BUY NOW</button>
           </article>
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 03</span></div>
@@ -1185,7 +1185,7 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 5,000</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnGold" onclick="openPaymentMethods('package','gold')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnGold" onclick="openPackageDurationPicker('gold')">BUY NOW</button>
           </article>
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 04</span></div>
@@ -1194,7 +1194,7 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 3,000</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnSilver" onclick="openPaymentMethods('package','silver')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnSilver" onclick="openPackageDurationPicker('silver')">BUY NOW</button>
           </article>
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 05</span></div>
@@ -1203,7 +1203,7 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 2,500</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnBronze" onclick="openPaymentMethods('package','bronze')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnBronze" onclick="openPackageDurationPicker('bronze')">BUY NOW</button>
           </article>
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 06</span></div>
@@ -1212,7 +1212,7 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 1,000</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnStandard" onclick="openPaymentMethods('package','standard')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnStandard" onclick="openPackageDurationPicker('standard')">BUY NOW</button>
           </article>
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 07</span></div>
@@ -1221,14 +1221,14 @@
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 500</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnBasic" onclick="openPaymentMethods('package','basic')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnBasic" onclick="openPackageDurationPicker('basic')">BUY NOW</button>
           </article>
         </div>
         <div class="section-head"><h2 class="section-title">My Servers</h2><span class="eyebrow">PACKAGE STATUS</span></div>
         <div class="card server-history-panel" id="myServersList"><div class="server-empty"><span><i class="fa-solid fa-server"></i></span><b>No active package status</b><small>Package activity will appear here after activation.</small></div></div>
         <div class="section-head"><h2 class="section-title">Purchase History</h2><span class="eyebrow">ACTIVATION HISTORY</span></div>
         <div class="card server-history-panel" id="serverHistoryList"><div class="server-empty"><span><i class="fa-solid fa-clock-rotate-left"></i></span><b>এখনো কোনো package কেনা হয়নি।</b><small>Activation history এখানে দেখা যাবে।</small></div></div>
-        <div class="dash-note">Sample price ও daily figure বাস্তব payment বা income নয়। এখানে package purchase, deposit, cash payout কিংবা guaranteed return চালু নেই; activation কেবল local demo status save করে।</div>
+        <div class="dash-note">পেমেন্ট পাঠানোর পর সঠিক Sender Number ও TrxID দিয়ে request জমা দিন। Admin payment যাচাই করে approve করলে package active হবে। দৈনিক অঙ্কটি মোট package fee-এর গড় ভাগ—এটি আয় বা guaranteed payout নয়।</div>
       </section>
 
       <!-- PROFILE -->
@@ -1509,7 +1509,32 @@
       standard:{name:"Standard",price:1000,priceLabel:"৳ 1,000",days:7},
       basic:{name:"Basic",price:500,priceLabel:"৳ 500",days:7}
     };
-    let paymentContext = {type:"deposit",packageKey:null,method:null,step:"chooser"};
+    let paymentContext = {type:"deposit",packageKey:null,packageDays:null,method:null,step:"chooser"};
+    function atiearnGetPackagePlan(packageKey,days){
+      const pack=DEMO_SERVER_PACKAGES[packageKey];
+      if(!pack || ![7,15,30].includes(Number(days)))return null;
+      const total=Math.round(pack.price*Number(days)/7);
+      return {name:pack.name,days:Number(days),price:total,priceLabel:atiearnFormatTaka(total),dailyAverage:total/Number(days)};
+    }
+    function openPackageDurationPicker(packageKey){
+      const pack=DEMO_SERVER_PACKAGES[packageKey];
+      if(!pack)return;
+      const modalTitle=document.getElementById("modalTitle");
+      const modalBody=document.getElementById("modalBody");
+      if(modalTitle)modalTitle.textContent=pack.name+" · মেয়াদ নির্বাচন";
+      if(modalBody){
+        modalBody.innerHTML='<p style="margin:0 0 12px;color:#788394;font-size:12px;line-height:1.6">আপনার প্রয়োজন অনুযায়ী প্যাকেজের মেয়াদ বেছে নিন। মেয়াদ অনুযায়ী মোট package fee স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>'+[7,15,30].map(days=>{
+          const plan=atiearnGetPackagePlan(packageKey,days);
+          return '<button type="button" class="gbtn full" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;padding:13px 14px;min-height:58px;text-align:left" onclick="selectServerPackageDuration(\''+packageKey+'\','+days+')"><span><b>'+days+' Days</b><small style="display:block;margin-top:4px;font-size:10px;opacity:.8">দৈনিক গড় fee '+atiearnFormatTaka(plan.dailyAverage)+'</small></span><strong>'+plan.priceLabel+'</strong></button>';
+        }).join('')+'<p style="margin:10px 0 0;color:#8b929d;font-size:10px;line-height:1.5">দৈনিক অঙ্কটি package fee-এর গড় ভাগ; এটি লাভ, আয় বা নিশ্চিত payout নয়।</p>';
+      }
+      document.getElementById("actionModal")?.classList.add("show");
+      atiearnUpdateScrollLock();
+    }
+    function selectServerPackageDuration(packageKey,days){
+      closeAction();
+      openPaymentMethodsUI("package",packageKey,null,days);
+    }
     function atiearnRenderActivationGate() {
       const gate=document.getElementById("activationGate");
       // Activation is shown inside the Home Account Overview card, never as a blocking overlay.
@@ -1556,8 +1581,8 @@
       openPaymentMethodsUI("activation");
     }
 
-    function openPaymentMethodsUI(type="deposit",packageKey=null,method=null){
-      paymentContext={type,packageKey,method:null,step:"chooser"};
+    function openPaymentMethodsUI(type="deposit",packageKey=null,method=null,packageDays=null){
+      paymentContext={type,packageKey,packageDays:type==="package"?Number(packageDays||7):null,method:null,step:"chooser"};
       // Ensure the payment overlay is never hidden behind the account-access screen.
       const authScreen=document.getElementById("registerPreview");
       if(authScreen)authScreen.classList.remove("show");
@@ -1572,10 +1597,10 @@
         if(amount)amount.textContent="৳ 100";
         if(subtitle)subtitle.textContent="Account activation-এর জন্য একবার ৳100 পাঠান। Payment যাচাই করে Admin approve করবেন।";
       }else if(type==="package" && DEMO_SERVER_PACKAGES[packageKey]){
-        const pack=DEMO_SERVER_PACKAGES[packageKey];
-        if(title)title.textContent=pack.name+" · ৭ দিনের প্যাকেজ";
-        if(amount)amount.textContent=pack.priceLabel;
-        if(subtitle)subtitle.textContent="পেমেন্ট method বেছে নিয়ে payment details দেখুন।";
+        const plan=atiearnGetPackagePlan(packageKey,paymentContext.packageDays);
+        if(title)title.textContent=plan.name+" · "+plan.days+" দিনের প্যাকেজ";
+        if(amount)amount.textContent=plan.priceLabel;
+        if(subtitle)subtitle.textContent=plan.days+" দিনের package fee "+plan.priceLabel+"। পেমেন্ট method বেছে নিয়ে payment details দেখুন।";
       }else{
         if(title)title.textContent="Deposit details";
         if(amount)amount.textContent="৳ 100";
@@ -1600,8 +1625,8 @@
     function paymentGetAmount(){
       if(paymentContext.type==="activation") return 100;
       if(paymentContext.type==="package"){
-        const pack=DEMO_SERVER_PACKAGES[paymentContext.packageKey];
-        return pack?pack.price:null;
+        const plan=atiearnGetPackagePlan(paymentContext.packageKey,paymentContext.packageDays);
+        return plan?plan.price:null;
       }
       const raw=Number(document.getElementById("depositAmountInput")?.value||0);
       return Number.isInteger(raw)&&raw>=100?raw:null;
@@ -1645,10 +1670,10 @@
         amount.textContent="৳ 100";
         label.textContent="ACCOUNT ACTIVATION";
       }else if(paymentContext.type==="package" && DEMO_SERVER_PACKAGES[paymentContext.packageKey]){
-        const p=DEMO_SERVER_PACKAGES[paymentContext.packageKey];
-        title.textContent=p.name+" · ৭ দিনের প্যাকেজ";
+        const p=atiearnGetPackagePlan(paymentContext.packageKey,paymentContext.packageDays);
+        title.textContent=p.name+" · "+p.days+" দিনের প্যাকেজ";
         amount.textContent=p.priceLabel;
-        label.textContent="৭-DAY PACKAGE";
+        label.textContent=p.days+"-DAY PACKAGE";
       }else{
         title.textContent="Deposit details";
         amount.textContent="No live amount";
@@ -1687,7 +1712,7 @@
       const paymentScreen=document.getElementById("paymentScreen");
       if(paymentScreen){paymentScreen.classList.remove("show");paymentScreen.hidden=true;paymentScreen.setAttribute("aria-hidden","true");}
       atiearnUpdateScrollLock();
-      paymentContext={type:"deposit",packageKey:null,method:null,step:"chooser"};
+      paymentContext={type:"deposit",packageKey:null,packageDays:null,method:null,step:"chooser"};
     }
     let paymentSubmitting=false;
     async function submitDemoPaymentRequestUI(){
@@ -1718,6 +1743,7 @@
         sender_number:sender,
         trx_id:trx,
         status:"pending",
+        ...(submittedType==="package"?{package_key:paymentContext.packageKey,package_days:paymentContext.packageDays}:{}),
         ...(referralCode?{referral_code:referralCode}:{})
       };
       const status=document.getElementById("demoPaymentStatus");
@@ -4270,9 +4296,9 @@ function atiearnAdminPaymentLabel(x){
  if(type==="activation")return "Account activation";
  if(type==="withdraw")return "Withdraw request";
  if(type==="package"){
-  const packs=typeof DEMO_SERVER_PACKAGES!=="undefined"?Object.values(DEMO_SERVER_PACKAGES):[];
-  const pack=packs.find(p=>p.price===Number(x.amount));
-  return pack?"Package · "+pack.name:"Package purchase";
+  const pack=typeof DEMO_SERVER_PACKAGES!=="undefined"?(DEMO_SERVER_PACKAGES[x.package_key]||Object.values(DEMO_SERVER_PACKAGES).find(p=>p.price===Number(x.amount))):null;
+  const days=Number(x.package_days)||7;
+  return pack?"Package · "+pack.name+" · "+days+" days":"Package purchase";
  }
  return "Deposit";
 }
