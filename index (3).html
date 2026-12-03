@@ -3294,7 +3294,10 @@
         const body=policy.lock_reason==="cooldown"
           ?'আপনার পরবর্তী Withdraw চালু হবে: <b>'+new Date(policy.cooldown_until).toLocaleString()+'</b>। প্রতিটি স্বাভাবিক Withdraw request-এর পর ২৪ ঘণ্টা বিরতি থাকবে।'
           :'এই Withdraw milestone unlock করতে <b>'+(Number(policy.required_referrals||0)-Number(policy.active_referrals||0))+'</b>টি Active Referral আরও প্রয়োজন। আপনার Active Referral: <b>'+Number(policy.active_referrals||0)+'</b>। Referral Program থেকে আপনার code কপি করুন।';
-        openAction("Withdraw Locked",'<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Withdraw temporarily locked</strong><small>'+body+'</small></div><button class="gbtn full" onclick="closeAction();openProfilePopup(\'network\')">Open Referral Program</button>');
+        document.getElementById("modalTitle").textContent="Withdraw Locked";
+        document.getElementById("modalBody").innerHTML='<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Withdraw temporarily locked</strong><small>'+body+'</small></div><button class="gbtn full" onclick="closeAction();openProfilePopup(\'network\')">Open Referral Program</button>';
+        document.getElementById("actionModal").classList.add("show");
+        atiearnUpdateScrollLock();
         return;
       }
       const cards = ATIEARN_WITHDRAW_OPTIONS.map((o,i)=>
