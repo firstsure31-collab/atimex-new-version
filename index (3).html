@@ -631,6 +631,20 @@
     .dash-progress-track { height:7px; margin-top:11px; border-radius:99px; overflow:hidden; background:#edf0f5; }
     .dash-progress-fill { width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#07348c,#255dc5); transition:width .35s ease; }
     .dash-note { padding:13px 14px; border:1px solid #dce4ef; border-radius:17px; background:linear-gradient(120deg,#f0f4fb,#fff); color:#586477; font-size:9px; line-height:1.7; }
+    .home-leaderboard { margin-top:14px; padding:14px; }
+    .home-leaderboard-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .home-leaderboard-head b { display:block; color:#243650; font:900 12px 'Plus Jakarta Sans',sans-serif; }
+    .home-leaderboard-head small { display:block; color:#8a94a4; font-size:8px; margin-top:4px; }
+    .leaderboard-refresh { border:1px solid #dce5f2; border-radius:9px; background:#f2f6fc; color:#17469d; padding:7px 9px; font:800 8px 'DM Sans',sans-serif; cursor:pointer; }
+    .leaderboard-row { display:flex; align-items:center; gap:9px; padding:10px 0; border-top:1px solid #edf0f4; }
+    .leaderboard-rank { width:25px; height:25px; flex:0 0 auto; display:grid; place-items:center; border-radius:9px; background:#edf2fa; color:#16449a; font:900 10px 'Plus Jakarta Sans',sans-serif; }
+    .leaderboard-person { min-width:0; flex:1; }
+    .leaderboard-person b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#34435a; font-size:9px; }
+    .leaderboard-person small { display:block; margin-top:3px; color:#9099a7; font-size:7px; }
+    .leaderboard-count { text-align:right; color:#143f96; font:900 12px 'Plus Jakarta Sans',sans-serif; white-space:nowrap; }
+    .leaderboard-count small { display:block; margin-top:3px; color:#8d97a6; font:700 7px 'DM Sans',sans-serif; }
+    .leaderboard-empty { padding:15px 5px; color:#8a94a4; font-size:9px; text-align:center; }
+    .leaderboard-foot { margin-top:9px; padding-top:9px; border-top:1px solid #edf0f4; color:#8a94a4; font-size:8px; line-height:1.5; }
     .wallet-feature {
       position:relative; overflow:hidden; padding:19px; border-radius:23px;
       color:#fff; background:linear-gradient(140deg,#10192c,#142b58 67%,#163f8c);
@@ -1148,6 +1162,12 @@
           <button class="dash-quick" onclick="switchTab('tabWallet')"><i class="fa-solid fa-wallet"></i><span>Wallet</span></button>
           <button class="dash-quick" onclick="openAction('Help Centre','Support information and verified contact links will be added here.')"><i class="fa-solid fa-headset"></i><span>Help Centre</span></button>
         </div>
+        <div class="section-head"><h2 class="section-title">Top Referral Leaderboard</h2><span class="eyebrow">WEEKLY TOP 10</span></div>
+        <div class="card home-leaderboard" id="atiearnHomeLeaderboard">
+          <div class="home-leaderboard-head"><div><b>Top Active Referrers</b><small>এই সপ্তাহে verified active হওয়া referral অনুযায়ী</small></div><button type="button" class="leaderboard-refresh" onclick="atiearnLoadWeeklyReferralLeaderboard(true)"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+          <div id="atiearnLeaderboardRows"><div class="leaderboard-empty">Leaderboard loading…</div></div>
+          <div class="leaderboard-foot" id="atiearnLeaderboardFoot">প্রতি সপ্তাহে সোমবার বাংলাদেশ সময় রাত ১২টায় ranking reset হবে।</div>
+        </div>
         <div class="card member-calendar" id="atiearnHomeCalendar" hidden style="margin-top:14px">
           <div class="calendar-head">
             <h2>Daily Pack Reward Calendar</h2>
@@ -1541,6 +1561,7 @@
       if (!document.getElementById(tabId)) return;
       pages.forEach(page => page.classList.toggle('active', page.id === tabId));
       buttons.forEach(button => button.classList.toggle('active', button.dataset.tab === tabId));
+      if(tabId==="tabHome" && atiearnUser) atiearnLoadWeeklyReferralLeaderboard().catch(error=>console.warn("Referral leaderboard load failed:",error));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function openAction(title, body) {
@@ -3035,6 +3056,7 @@
       atiearnRenderDashboard();
       // Notifications are secondary; do not keep the main dashboard waiting for them.
       atiearnLoadNotifications().catch(error => console.warn("ATIEARNBD notifications load failed:", error));
+      atiearnLoadWeeklyReferralLeaderboard().catch(error => console.warn("Referral leaderboard load failed:", error));
     }
 
     const ATIEARN_FX_RATES = { USD:124.75, EUR:135.45355 };
@@ -3757,6 +3779,39 @@
           :'<i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw '+attemptLabel;
       }
       return data;
+    }
+
+    let atiearnLeaderboardLastLoadAt = 0;
+    let atiearnLeaderboardLoadedUser = null;
+    async function atiearnLoadWeeklyReferralLeaderboard(force=false){
+      const rowsEl=document.getElementById("atiearnLeaderboardRows");
+      const footEl=document.getElementById("atiearnLeaderboardFoot");
+      if(!rowsEl)return;
+      if(!atiearnUser){rowsEl.innerHTML='<div class="leaderboard-empty">Leaderboard দেখতে Login করুন।</div>';return;}
+      const userId=atiearnUser.id;
+      if(!force && atiearnLeaderboardLoadedUser===userId && Date.now()-atiearnLeaderboardLastLoadAt<300000)return;
+      rowsEl.innerHTML='<div class="leaderboard-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading verified referral counts…</div>';
+      try{
+        const {data,error}=await atiearnSupabase.rpc("get_weekly_referral_leaderboard");
+        if(error)throw error;
+        if(atiearnUser?.id!==userId)return;
+        const leaderboard=Array.isArray(data?.leaderboard)?data.leaderboard:[];
+        rowsEl.innerHTML=leaderboard.length?leaderboard.map(item=>{
+          const rank=Number(item.rank||0);
+          const rankIcon=rank===1?'<i class="fa-solid fa-trophy"></i>':rank===2?'<i class="fa-solid fa-medal"></i>':rank===3?'<i class="fa-solid fa-award"></i>':String(rank);
+          return '<div class="leaderboard-row"><span class="leaderboard-rank">'+rankIcon+'</span><span class="leaderboard-person"><b>'+atiearnEscapeHtml(item.name||"Member")+'</b><small>All-time active referrals: '+Number(item.total_active_referrals||0)+'</small></span><span class="leaderboard-count">'+Number(item.weekly_active_referrals||0)+'<small>THIS WEEK</small></span></div>';
+        }).join(""):'<div class="leaderboard-empty"><i class="fa-solid fa-people-group"></i><br>এই সপ্তাহে এখনো কোনো verified Active Referral নেই।</div>';
+        const next=data?.next_refresh?new Date(data.next_refresh):null;
+        if(footEl)footEl.textContent=next&&!Number.isNaN(next.getTime())
+          ?'পরবর্তী weekly refresh: '+next.toLocaleString("en-BD",{weekday:"long",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Dhaka"})+' · Bangladesh time'
+          :'প্রতি সপ্তাহে সোমবার বাংলাদেশ সময় রাত ১২টায় ranking reset হবে।';
+        atiearnLeaderboardLoadedUser=userId;
+        atiearnLeaderboardLastLoadAt=Date.now();
+      }catch(error){
+        rowsEl.innerHTML='<div class="leaderboard-empty">Leaderboard load হয়নি। আবার Refresh করুন।</div>';
+        if(footEl)footEl.textContent=atiearnEscapeHtml(error?.message||"Connection error");
+        throw error;
+      }
     }
 
     async function atiearnOpenReferralPanel(){
