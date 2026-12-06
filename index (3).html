@@ -350,42 +350,51 @@
     .service-row.logout .service-icon { background:#fff0ed; color:#d47d6f; }
     .service-row.logout .service-copy b { color:#be756b; }
 
-    /* 50 tiny blue/white blocks orbit the OUTSIDE edge of each action button */
-    @keyframes atiearnBlueWhiteOrbit {
-      to { transform:rotate(360deg); }
+    /* ATIMEX-style single neon orbit, recolored blue + white */
+    @property --atiearn-blue-white-angle {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
     }
     #referralProgramServiceRow,
     #redeemCodeServiceRow,
     .home-activation-button {
       position:relative;
       isolation:isolate;
-      overflow:visible;
+      overflow:hidden;
     }
     #referralProgramServiceRow::before,
     #redeemCodeServiceRow::before,
     .home-activation-button::before {
       content:"";
       position:absolute;
-      inset:-3px;
-      z-index:0;
-      padding:3px;
-      border-radius:17px;
-      background:repeating-conic-gradient(
-        from 0deg,
-        #168bff 0deg 3.6deg,
-        #ffffff 3.6deg 7.2deg
-      );
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-      -webkit-mask-composite:xor;
-      mask-composite:exclude;
-      animation:atiearnBlueWhiteOrbit 4s linear infinite;
+      inset:0;
+      z-index:2;
+      padding:1.6px;
+      border-radius:inherit;
       pointer-events:none;
+      background:conic-gradient(
+        from var(--atiearn-blue-white-angle),
+        transparent 0deg 300deg,
+        #ffffff 320deg,
+        #dceaff 330deg,
+        #168bff 340deg,
+        transparent 355deg 360deg
+      );
+      -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor;
+      mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+      mask-composite:exclude;
+      animation:atiearnBlueWhiteOrbit 2.6s linear infinite;
     }
     #referralProgramServiceRow > *,
     #redeemCodeServiceRow > *,
     .home-activation-button > * {
       position:relative;
       z-index:1;
+    }
+    @keyframes atiearnBlueWhiteOrbit {
+      to { --atiearn-blue-white-angle:360deg; }
     }
     #referralProgramServiceRow,
     #redeemCodeServiceRow { padding-left:5px; padding-right:5px; }
