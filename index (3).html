@@ -350,6 +350,79 @@
     .service-row.logout .service-icon { background:#fff0ed; color:#d47d6f; }
     .service-row.logout .service-copy b { color:#be756b; }
 
+    /* Subtle rotating blue-white perimeter lights for key member actions */
+    @keyframes atiearnBlueWhiteOrbit {
+      to { transform:rotate(360deg); }
+    }
+    #referralProgramServiceRow,
+    #redeemCodeServiceRow,
+    .home-activation-button {
+      position:relative;
+      isolation:isolate;
+      overflow:visible;
+      border-radius:14px;
+    }
+    #referralProgramServiceRow::before,
+    #redeemCodeServiceRow::before,
+    .home-activation-button::before {
+      content:"";
+      position:absolute;
+      inset:-2px;
+      z-index:-1;
+      padding:2px;
+      border-radius:inherit;
+      background:conic-gradient(from 0deg,
+        transparent 0deg 9deg,
+        #ffffff 10deg 15deg,
+        #168bff 16deg 21deg,
+        transparent 22deg 39deg,
+        #ffffff 40deg 45deg,
+        #168bff 46deg 51deg,
+        transparent 52deg 69deg,
+        #ffffff 70deg 75deg,
+        #168bff 76deg 81deg,
+        transparent 82deg 99deg,
+        #ffffff 100deg 105deg,
+        #168bff 106deg 111deg,
+        transparent 112deg 129deg,
+        #ffffff 130deg 135deg,
+        #168bff 136deg 141deg,
+        transparent 142deg 159deg,
+        #ffffff 160deg 165deg,
+        #168bff 166deg 171deg,
+        transparent 172deg 189deg,
+        #ffffff 190deg 195deg,
+        #168bff 196deg 201deg,
+        transparent 202deg 219deg,
+        #ffffff 220deg 225deg,
+        #168bff 226deg 231deg,
+        transparent 232deg 249deg,
+        #ffffff 250deg 255deg,
+        #168bff 256deg 261deg,
+        transparent 262deg 279deg,
+        #ffffff 280deg 285deg,
+        #168bff 286deg 291deg,
+        transparent 292deg 309deg,
+        #ffffff 310deg 315deg,
+        #168bff 316deg 321deg,
+        transparent 322deg 339deg,
+        #ffffff 340deg 345deg,
+        #168bff 346deg 351deg,
+        transparent 352deg 360deg);
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor;
+      mask-composite:exclude;
+      animation:atiearnBlueWhiteOrbit 5s linear infinite;
+      pointer-events:none;
+    }
+    #referralProgramServiceRow,
+    #redeemCodeServiceRow { padding-left:5px; padding-right:5px; }
+    @media (prefers-reduced-motion:reduce) {
+      #referralProgramServiceRow::before,
+      #redeemCodeServiceRow::before,
+      .home-activation-button::before { animation:none; }
+    }
+
     /* Standalone registration preview based on the supplied reference screen. */
     .auth-screen { display:none; position:fixed; inset:0; z-index:100; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; background:#eef0f2; color:#141c2b; padding:0 12px 26px; }
     .auth-screen.show { display:block; animation:authFade .22s ease both; }
