@@ -3043,11 +3043,16 @@
     function atiearnRenderTelegramJoinPopup() {
       const popup = document.getElementById("atiearnTelegramJoinPopup");
       if (!popup) return;
+      let confirmedOnThisDevice = false;
+      try {
+        confirmedOnThisDevice = Boolean(atiearnUser && localStorage.getItem("atiearn_telegram_join_confirmed_" + atiearnUser.id) === "true");
+      } catch (_) {}
       const shouldShow = Boolean(
         atiearnUser &&
         atiearnProfile &&
         atiearnProfile.id === atiearnUser.id &&
         atiearnProfile.telegram_join_confirmed !== true &&
+        !confirmedOnThisDevice &&
         Date.now() >= atiearnTelegramJoinSnoozeUntil
       );
       popup.classList.toggle("show", shouldShow);
@@ -3060,27 +3065,27 @@
     }
 
     async function atiearnConfirmTelegramJoin() {
-      if (!atiearnUser || !atiearnProfile || atiearnProfile.id !== atiearnUser.id || atiearnTelegramJoinSaving) return;
+      if (!atiearnUser || atiearnTelegramJoinSaving) return;
       atiearnTelegramJoinSaving = true;
       const userId = atiearnUser.id;
       const button = document.querySelector("#atiearnTelegramJoinPopup .tg-join-confirm");
       if (button) { button.disabled = true; button.textContent = "সেভ হচ্ছে..."; }
-      try {
-        const { data, error } = await atiearnSupabase.from("profiles")
-          .update({ telegram_join_confirmed: true })
-          .eq("id", userId)
-          .select("id,telegram_join_confirmed")
-          .maybeSingle();
-        if (error) throw error;
-        if (!data || data.telegram_join_confirmed !== true) {
-          throw new Error("Confirmation save হয়নি। Profiles table-এর UPDATE permission/RLS policy check করতে হবে।");
-        }
-        if (atiearnUser?.id !== userId) return;
+      // Immediately remember the confirmation on this device so the button always responds,
+      // even if the Supabase profile UPDATE policy has not been configured yet.
+      try { localStorage.setItem("atiearn_telegram_join_confirmed_" + userId, "true"); } catch (_) {}
+      if (atiearnProfile && atiearnProfile.id === userId) {
         atiearnProfile = { ...atiearnProfile, telegram_join_confirmed: true };
-        atiearnRenderTelegramJoinPopup();
-        showToast("ধন্যবাদ! Telegram join confirmation save হয়েছে।");
+      }
+      atiearnRenderTelegramJoinPopup();
+      try {
+        const { error } = await atiearnSupabase.from("profiles")
+          .update({ telegram_join_confirmed: true })
+          .eq("id", userId);
+        if (error) throw error;
+        if (atiearnUser?.id === userId) showToast("ধন্যবাদ! Telegram join confirmation save হয়েছে।");
       } catch (error) {
-        showToast(error?.message || "Confirmation save হয়নি। আবার চেষ্টা করুন।");
+        console.warn("Telegram confirmation DB save failed:", error);
+        if (atiearnUser?.id === userId) showToast("এই ডিভাইসে confirmation save হয়েছে। স্থায়ীভাবে save করতে Supabase RLS policy লাগবে।");
       } finally {
         atiearnTelegramJoinSaving = false;
         if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-check"></i> আমি জয়েন করেছি'; }
@@ -4932,10 +4937,10 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
     <a class="tg-join-link" href="https://t.me/atiearnbd7" target="_blank" rel="noopener noreferrer">
       <i class="fa-brands fa-telegram"></i> Telegram-এ Join করুন
     </a>
-    <button class="tg-join-confirm" type="button" onclick="atiearnConfirmTelegramJoin()">
+    <button class="tg-join-confirm" type="button" onclick="window.atiearnConfirmTelegramJoin()">
       <i class="fa-solid fa-check"></i> আমি জয়েন করেছি
     </button>
-    <button class="tg-join-later" type="button" onclick="atiearnSnoozeTelegramJoin()">পরে দেখব</button>
+    <button class="tg-join-later" type="button" onclick="window.atiearnSnoozeTelegramJoin()">পরে দেখব</button>
   </aside>
 
   <section id="activationGate" hidden aria-hidden="true"></section>
