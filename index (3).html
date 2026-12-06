@@ -160,7 +160,20 @@
     .calendar-weekdays,.calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
     .calendar-weekdays span { text-align:center; color:#9aa4b4; font-size:8px; font-weight:800; padding:3px 0; }
     .calendar-day { min-width:0; aspect-ratio:1; border:1px solid #e8edf4; border-radius:9px; background:#fff; color:#637087; font:800 10px 'Plus Jakarta Sans',sans-serif; }
-    .calendar-day.checked { color:#147a4b; border-color:#b9e6cf; background:#eaf8f0; }
+    .calendar-day.checked,
+    .calendar-day.active-pack-day { color:#147a4b; border-color:#b9e6cf; background:#eaf8f0; }
+    .calendar-day.today.active-pack-day { color:#147a4b; border-color:#31a66b; background:#eaf8f0; }
+    .active-packs-wrap { margin-top:12px; padding:0 13px; }
+    .active-packs-wrap .service-row { border:0; }
+    .active-packs-panel { padding:0 0 12px; }
+    .active-pack-card { border:1px solid #dce8df; border-radius:13px; background:#f5fbf7; padding:12px; margin-top:8px; }
+    .active-pack-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .active-pack-card-head b { color:#244432; font:900 12px 'Plus Jakarta Sans',sans-serif; text-transform:capitalize; }
+    .active-pack-status { color:#147a4b; background:#e4f6eb; border-radius:20px; padding:4px 7px; font-size:8px; font-weight:900; }
+    .active-pack-meta { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:10px; }
+    .active-pack-meta small { display:block; color:#89948c; font-size:8px; }
+    .active-pack-meta b { display:block; color:#344b3c; font-size:10px; margin-top:3px; }
+    .active-packs-empty,.active-packs-loading { color:#8a94a4; font-size:9px; line-height:1.6; padding:10px 2px; }
     .calendar-day.today { color:#17469d; border:2px solid #2c62bd; background:#edf3ff; }
     .calendar-day.today.checked { color:#147a4b; border-color:#31a66b; background:#eaf8f0; }
     .calendar-day:disabled { opacity:1; cursor:default; }
@@ -1284,6 +1297,17 @@
           <div><small>TASKS DONE</small><b id="profileTasksDone">0</b></div>
           <div><small>CHECK-IN STREAK</small><b id="profileStreak">0 days</b></div>
           <div><small>MAIN BALANCE</small><b id="profileRewardPoints">0 BDT</b></div>
+        </div>
+
+        <div class="card profile-services active-packs-wrap">
+          <button type="button" class="service-row" id="profileActivePacksBtn" onclick="atiearnToggleProfilePacks()">
+            <span class="service-icon mint"><i class="fa-solid fa-cubes-stacked"></i></span>
+            <span class="service-copy"><b>My Active Packs</b><small id="profileActivePacksSummary">আপনার active package details দেখুন</small></span>
+            <i class="fa-solid fa-chevron-down" id="profileActivePacksChevron"></i>
+          </button>
+          <div id="profileActivePacksPanel" class="active-packs-panel" hidden>
+            <div class="active-packs-loading">Active pack details load হচ্ছে…</div>
+          </div>
         </div>
 
         <button type="button" class="admin-panel-entry" id="adminPanelEntry" onclick="openAdminPanelEntry()" aria-hidden="true">
@@ -3243,6 +3267,7 @@
       const offset=first.getDay();
       const today=atiearnTodayKey();
       const checked=new Set(atiearnCalendarCheckins);
+      const activePackDays=new Set((atiearnPackStatus?.active_dates||[]).map(value=>String(value).slice(0,10)));
       const weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
       let cells=Array(offset).fill('<span aria-hidden="true"></span>').join("");
       for(let day=1;day<=days;day++){
@@ -3250,9 +3275,10 @@
         const key=atiearnCalendarDateKey(date);
         const isToday=key===today;
         const isChecked=checked.has(key);
-        const classes=["calendar-day",isChecked?"checked":"",isToday?"today":""].filter(Boolean).join(" ");
+        const isPackDay=activePackDays.has(key);
+        const classes=["calendar-day",(isChecked||isPackDay)?"checked":"",isPackDay?"active-pack-day":"",isToday?"today":""].filter(Boolean).join(" ");
         const label=isChecked?"✓":String(day);
-        cells+='<button type="button" class="'+classes+'" '+(isToday&&!isChecked?'onclick="atiearnRecordCalendarCheckin()"':"disabled")+' aria-label="'+key+(isChecked?", checked in":"")+'">'+label+'</button>';
+        cells+='<button type="button" class="'+classes+'" '+(isToday&&!isChecked?'onclick="atiearnRecordCalendarCheckin()"':"disabled")+' aria-label="'+key+(isChecked?", reward claimed":isPackDay?", active pack day":"")+'">'+label+'</button>';
       }
       return '<div class="calendar-month"><h3 class="calendar-month-title">'+first.toLocaleDateString("en-US",{month:"long",year:"numeric"})+'</h3><div class="calendar-weekdays">'+weekdays.map(d=>'<span>'+d+'</span>').join("")+'</div><div class="calendar-days">'+cells+'</div></div>';
     }
@@ -3277,6 +3303,39 @@
         ? data.claim_dates.map(value => String(value).slice(0, 10))
         : [];
       atiearnRenderCalendar();
+    }
+
+    function atiearnRenderProfilePacks() {
+      const panel = document.getElementById("profileActivePacksPanel");
+      const summary = document.getElementById("profileActivePacksSummary");
+      if (!panel) return;
+      const packs = atiearnPackStatus?.packs || [];
+      if (summary) summary.textContent = packs.length
+        ? packs.length + "টি active pack · daily ৳" + Number(atiearnPackStatus?.total_daily || 0).toLocaleString("en-BD")
+        : "এখন কোনো active pack নেই";
+      if (!packs.length) {
+        panel.innerHTML = '<div class="active-packs-empty">কোনো active pack পাওয়া যায়নি। Server থেকে package কিনে Admin approval হলে এখানে details দেখা যাবে।</div>';
+        return;
+      }
+      const names = {basic:"Basic",standard:"Standard",bronze:"Bronze",silver:"Silver",gold:"Gold",platinum:"Platinum",premium:"Premium"};
+      const dateFmt = value => {
+        if (!value) return "—";
+        return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",year:"numeric"}).format(new Date(value));
+      };
+      panel.innerHTML = packs.map(pack => {
+        const name = names[String(pack.package_key||"").toLowerCase()] || String(pack.package_key||"Package");
+        const daysLeft = Math.max(0, Number(pack.days_left || 0));
+        return '<article class="active-pack-card"><div class="active-pack-card-head"><b>'+name+'</b><span class="active-pack-status">ACTIVE</span></div><div class="active-pack-meta"><div><small>DAILY REWARD</small><b>৳'+Number(pack.daily_amount||0).toLocaleString("en-BD",{maximumFractionDigits:2})+'</b></div><div><small>DAYS LEFT</small><b>'+daysLeft+' দিন</b></div><div><small>PACKAGE DURATION</small><b>'+Number(pack.days||0)+' দিন</b></div><div><small>PACKAGE FEE</small><b>৳'+Number(pack.purchase_amount||0).toLocaleString("en-BD",{maximumFractionDigits:2})+'</b></div><div><small>START DATE</small><b>'+dateFmt(pack.started_at)+'</b></div><div><small>EXPIRY DATE</small><b>'+dateFmt(pack.expires_at)+'</b></div></div></article>';
+      }).join("");
+    }
+
+    function atiearnToggleProfilePacks() {
+      const panel = document.getElementById("profileActivePacksPanel");
+      const chevron = document.getElementById("profileActivePacksChevron");
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      if (chevron) chevron.className = panel.hidden ? "fa-solid fa-chevron-down" : "fa-solid fa-chevron-up";
+      atiearnRenderProfilePacks();
     }
 
     function atiearnRenderCalendar() {
@@ -3317,6 +3376,7 @@
           : claimed ? "আজকের reward claim করা হয়েছে · সক্রিয় pack: " + packs.length
           : "সক্রিয় pack " + packs.length + "টি · আজকের মোট reward ৳" + total.toLocaleString("en-BD");
       }
+      atiearnRenderProfilePacks();
     }
 
     function atiearnMoveCalendar(delta) {
