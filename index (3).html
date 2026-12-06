@@ -1351,7 +1351,7 @@
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('leaderboard')"><span class="service-icon gold"><i class="fa-solid fa-trophy"></i></span><span class="service-copy"><b>Leaderboard</b><small>ATIEARNBD top contributors</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('vip')"><span class="service-icon violet"><i class="fa-solid fa-bolt"></i></span><span class="service-copy"><b>VIP Task</b><small>Premium-style activity tasks</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>Referral Program</b><small>৳50 per verified Active Referral · Code & wallet</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" id="referralProgramServiceRow" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>Referral Program</b><small id="referralProgramSubtitle">৳50 per verified Active Referral · Code & wallet</small></span><span class="profile-soon is-locked" id="referralProgramLockedBadge" hidden><i class="fa-solid fa-lock"></i> LOCKED</span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" id="redeemCodeServiceRow" onclick="openProfilePopup('redeem')"><span class="service-icon blue"><i class="fa-solid fa-ticket"></i></span><span class="service-copy"><b>Redeem Code</b><small id="redeemCodeSubtitle">Claim bonus rewards</small></span><span class="profile-soon is-locked" id="redeemCodeLockedBadge" hidden><i class="fa-solid fa-lock"></i> LOCKED</span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
 
@@ -1658,6 +1658,10 @@
       const redeemSubtitle=document.getElementById("redeemCodeSubtitle");
       if(redeemBadge)redeemBadge.hidden=active;
       if(redeemSubtitle)redeemSubtitle.textContent=active?"Claim bonus rewards":"Unlock after account activation";
+      const referralBadge=document.getElementById("referralProgramLockedBadge");
+      const referralSubtitle=document.getElementById("referralProgramSubtitle");
+      if(referralBadge)referralBadge.hidden=active;
+      if(referralSubtitle)referralSubtitle.textContent=active?"৳50 per verified Active Referral · Code & wallet":"Unlock after account activation";
       atiearnUpdateScrollLock();
     }
     function atiearnOpenActivationPayment(){
@@ -1897,6 +1901,22 @@
     }
 
     function openProfilePopup(key) {
+      if(key==="network" && atiearnProfile?.is_active!==true){
+        if(!atiearnRequireLogin())return;
+        const modalTitle=document.getElementById("modalTitle");
+        const modalBody=document.getElementById("modalBody");
+        if(modalTitle)modalTitle.textContent="Referral Program Locked";
+        if(modalBody){
+          modalBody.innerHTML=
+            '<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Referral Program Locked</strong><small>Referral Program ব্যবহার করতে আগে আপনার account activation complete হতে হবে। ৳100 activation payment Admin approve করলেই Referral Program unlock হবে।</small></div>'+
+            (atiearnActivationPending
+              ?'<div class="popup-note"><i class="fa-solid fa-clock"></i> আপনার activation request Admin review-এ pending আছে। Approval হলে Referral Program automatically unlock হবে।</div>'
+              :'<button class="gbtn full" onclick="closeAction();atiearnOpenActivationPayment()">ACTIVATE ACCOUNT · ৳100</button>');
+        }
+        document.getElementById("actionModal")?.classList.add("show");
+        atiearnUpdateScrollLock();
+        return;
+      }
       if(key==="redeem" && atiearnProfile?.is_active!==true){
         if(!atiearnRequireLogin())return;
         const modalTitle=document.getElementById("modalTitle");
