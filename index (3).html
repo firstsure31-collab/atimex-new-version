@@ -731,6 +731,11 @@
     .popup-empty small{display:block;margin-top:5px;color:#9a9fa7;font-size:8px;line-height:1.5}
     .popup-select{width:100%;margin:7px 0 12px;padding:12px;border:1px solid #dce2eb;border-radius:12px;background:#fbfcfe;color:#313e52;font:700 11px 'DM Sans',sans-serif}
     .popup-note{padding:10px 12px;border-radius:11px;background:#fff8e8;border:1px solid #f5e8c8;color:#97712e;font-size:8px;line-height:1.6}
+    .referral-rate-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:16px;border-radius:16px;background:linear-gradient(120deg,#eaf8f0,#f3fbf6);border:1px solid #bfe7cf;box-shadow:0 7px 18px rgba(25,128,75,.08)}
+    .referral-rate-copy small{display:block;color:#38815a;font-size:9px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
+    .referral-rate-copy b{display:block;margin-top:4px;color:#23563a;font-size:11px;font-weight:900}
+    .referral-rate-amount{color:#087b43;font:900 30px 'Plus Jakarta Sans',sans-serif;letter-spacing:-1px;white-space:nowrap}
+    .referral-rate-amount small{display:block;text-align:right;color:#46835f;font:800 8px 'DM Sans',sans-serif;letter-spacing:.5px}
     .server-package-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
     .server-package{padding:13px;overflow:hidden;position:relative}
     .server-package-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -1326,7 +1331,7 @@
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('leaderboard')"><span class="service-icon gold"><i class="fa-solid fa-trophy"></i></span><span class="service-copy"><b>Leaderboard</b><small>ATIEARNBD top contributors</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" onclick="openProfilePopup('vip')"><span class="service-icon violet"><i class="fa-solid fa-bolt"></i></span><span class="service-copy"><b>VIP Task</b><small>Premium-style activity tasks</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          <button class="service-row" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>Referral Program</b><small>Referral code, active members & wallet</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="service-row" onclick="openProfilePopup('network')"><span class="service-icon mint"><i class="fa-solid fa-people-group"></i></span><span class="service-copy"><b>Referral Program</b><small>৳50 per verified Active Referral · Code & wallet</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="service-row" id="redeemCodeServiceRow" onclick="openProfilePopup('redeem')"><span class="service-icon blue"><i class="fa-solid fa-ticket"></i></span><span class="service-copy"><b>Redeem Code</b><small id="redeemCodeSubtitle">Claim bonus rewards</small></span><span class="profile-soon is-locked" id="redeemCodeLockedBadge" hidden><i class="fa-solid fa-lock"></i> LOCKED</span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
 
@@ -3772,7 +3777,7 @@
           '</div>'+
           '<div class="profile-popup-card"><strong>Your personal referral code</strong><small>এই কোডটি নতুন সদস্যকে দিন। Activation request-এ কোডটি দিলে এবং Admin activation approve করলে referral active হবে।</small>'+
           '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input class="popup-select" id="myReferralCode" readonly value="'+atiearnEscapeHtml(code)+'" style="font-weight:900;letter-spacing:1px;text-align:center"><button type="button" class="gbtn" onclick="atiearnCopyReferralCode()"><i class="fa-regular fa-copy"></i> Copy</button></div></div>'+
-          '<div class="popup-note">প্রতি verified Active Referral-এর জন্য Referrer Referral Wallet-এ ৳50 পাবে। নতুন সদস্য পাবে ৳20 main wallet bonus।</div>'+
+          '<div class="referral-rate-card"><div class="referral-rate-copy"><small>PER ACTIVE REFERRAL</small><b>প্রতিটি verified active referral-এর জন্য</b></div><div class="referral-rate-amount">৳50<small>YOU EARN</small></div></div>'+
           (referrals.length?'<div class="profile-popup-list">'+referrals.map(r=>'<div class="profile-popup-row"><i class="fa-solid fa-user-check"></i><span><b>'+atiearnEscapeHtml(r.name||"Member")+'</b><small>ACTIVE · '+new Date(r.created_at).toLocaleDateString()+'</small></span><b style="color:#13834d">৳50</b></div>').join("")+'</div>':'<div class="popup-empty"><i class="fa-solid fa-people-group"></i><b>No active referrals yet</b><small>আপনার referral code share করলে এখানে active member দেখা যাবে।</small></div>');
       }catch(error){
         document.getElementById("modalBody").innerHTML='<div class="popup-empty"><b>Referral data load হয়নি</b><small>'+atiearnEscapeHtml(error.message||"আবার চেষ্টা করুন।")+'</small></div>';
