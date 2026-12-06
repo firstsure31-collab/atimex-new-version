@@ -1132,7 +1132,7 @@
         </div>
         <div class="card member-calendar" id="atiearnHomeCalendar" hidden style="margin-top:14px">
           <div class="calendar-head">
-            <h2>Daily Attendance</h2>
+            <h2>Daily Pack Reward Calendar</h2>
             <button type="button" class="calendar-close" onclick="atiearnCloseHomeCalendar()" aria-label="Close calendar">×</button>
           </div>
           <div class="calendar-nav" style="justify-content:flex-end;margin-bottom:10px">
@@ -1141,8 +1141,8 @@
           </div>
           <div id="atiearnCalendarMonths" class="calendar-months"><div class="calendar-month"><p class="calendar-month-title">Loading calendar…</p></div></div>
           <div class="calendar-legend"><span><i class="calendar-dot"></i> Checked in</span><span><i class="calendar-dot current"></i> Today</span></div>
-          <div class="calendar-note">This is an attendance tracker only. It does not provide cash rewards or payouts and is not linked to package purchases.</div>
-          <button type="button" class="gbtn full" id="atiearnCalendarCheckinBtn" style="margin-top:13px" onclick="atiearnRecordCalendarCheckin()">MARK TODAY'S ATTENDANCE</button>
+          <div class="calendar-note">Daily reward calendar · Active package rewards are combined. Claim once per Bangladesh calendar day.</div>
+          <button type="button" class="gbtn full" id="atiearnCalendarCheckinBtn" style="margin-top:13px" onclick="atiearnRecordCalendarCheckin()">CLAIM DAILY REWARD</button>
           <p id="atiearnCalendarStatus" style="margin:9px 0 0;color:#8290a3;font-size:9px;text-align:center">Sign in to save your attendance.</p>
         </div>
 
@@ -2984,6 +2984,7 @@
       atiearnCheckins = (checkinResult.data || []).map(x => x.checkin_date);
       atiearnCalendarCheckins = (calendarResult.data || []).map(x => x.checkin_date);
       atiearnRenderCalendar();
+      atiearnLoadPackStatus().catch(error => console.warn("Daily pack status load failed:", error));
       atiearnPoints = (ledgerResult.data || []).reduce((sum,x)=>sum+Number(x.points||0),0);
       atiearnRenderActivityHistory(ledgerResult.data || [], walletTxResult.data || []);
       if (atiearnProfile) {
@@ -3217,11 +3218,12 @@
     }
 
     function atiearnOpenHomeCalendar() {
-      const panel=document.getElementById("atiearnHomeCalendar");
-      if(!panel)return;
-      panel.hidden=false;
+      const panel = document.getElementById("atiearnHomeCalendar");
+      if (!panel) return;
+      panel.hidden = false;
       atiearnRenderCalendar();
-      requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
+      atiearnLoadPackStatus().catch(error => console.warn("Daily pack status load failed:", error));
+      requestAnimationFrame(() => panel.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
     function atiearnCloseHomeCalendar() {
       const panel=document.getElementById("atiearnHomeCalendar");
@@ -3254,39 +3256,114 @@
       }
       return '<div class="calendar-month"><h3 class="calendar-month-title">'+first.toLocaleDateString("en-US",{month:"long",year:"numeric"})+'</h3><div class="calendar-weekdays">'+weekdays.map(d=>'<span>'+d+'</span>').join("")+'</div><div class="calendar-days">'+cells+'</div></div>';
     }
-    function atiearnRenderCalendar() {
-      const host=document.getElementById("atiearnCalendarMonths");
-      if(!host)return;
-      const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+atiearnCalendarMonthOffset);
-      const next=new Date(base.getFullYear(),base.getMonth()+1,1);
-      host.innerHTML=atiearnCalendarMonthMarkup(base.getFullYear(),base.getMonth())+atiearnCalendarMonthMarkup(next.getFullYear(),next.getMonth());
-      const today=atiearnTodayKey();
-      const checked=atiearnCalendarCheckins.includes(today);
-      const button=document.getElementById("atiearnCalendarCheckinBtn");
-      const status=document.getElementById("atiearnCalendarStatus");
-      if(button){button.disabled=!atiearnUser||checked;button.textContent=checked?"ATTENDANCE SAVED":(!atiearnUser?"SIGN IN TO CHECK IN":"MARK TODAY'S ATTENDANCE");}
-      if(status)status.textContent=checked?"Today's attendance is already saved.":(atiearnUser?"You can record attendance once per day.":"Sign in to save your attendance.");
-    }
-    function atiearnMoveCalendar(delta) {
-      atiearnCalendarMonthOffset=Math.max(-12,Math.min(12,atiearnCalendarMonthOffset+Number(delta||0)));
+    let atiearnPackStatus = null;
+
+    async function atiearnLoadPackStatus() {
+      if (!atiearnUser) {
+        atiearnPackStatus = null;
+        atiearnCalendarCheckins = [];
+        atiearnRenderCalendar();
+        return;
+      }
+      const { data, error } = await atiearnSupabase.rpc("get_daily_pack_status");
+      if (error) {
+        atiearnPackStatus = null;
+        console.warn("Pack status load failed:", error.message);
+        atiearnRenderCalendar();
+        return;
+      }
+      atiearnPackStatus = data || null;
+      atiearnCalendarCheckins = Array.isArray(data?.claim_dates)
+        ? data.claim_dates.map(value => String(value).slice(0, 10))
+        : [];
       atiearnRenderCalendar();
     }
+
+    function atiearnRenderCalendar() {
+      const host = document.getElementById("atiearnCalendarMonths");
+      if (!host) return;
+      const base = new Date();
+      base.setDate(1);
+      base.setMonth(base.getMonth() + atiearnCalendarMonthOffset);
+      const next = new Date(base.getFullYear(), base.getMonth() + 1, 1);
+      host.innerHTML =
+        atiearnCalendarMonthMarkup(base.getFullYear(), base.getMonth()) +
+        atiearnCalendarMonthMarkup(next.getFullYear(), next.getMonth());
+
+      const button = document.getElementById("atiearnCalendarCheckinBtn");
+      const status = document.getElementById("atiearnCalendarStatus");
+      const note = document.querySelector("#atiearnHomeCalendar .calendar-note");
+      const packs = atiearnPackStatus?.packs || [];
+      const total = Number(atiearnPackStatus?.total_daily || 0);
+      const claimed = atiearnPackStatus?.claimed_today === true;
+      const loaded = !!atiearnPackStatus;
+      const noPack = !!atiearnUser && loaded && packs.length === 0;
+
+      if (note) {
+        note.textContent = "প্রতিটি active pack-এর daily reward যোগ হয়ে একটি combined ৳ amount হয়। দিনে একবার (বাংলাদেশ সময় অনুযায়ী) claim করা যাবে। মেয়াদ শেষ হওয়া pack হিসাবে ধরা হয় না।";
+      }
+      if (button) {
+        button.disabled = !atiearnUser || !loaded || claimed || noPack;
+        button.textContent = !atiearnUser ? "SIGN IN TO CLAIM"
+          : !loaded ? "LOADING…"
+          : claimed ? "TODAY'S REWARD CLAIMED"
+          : noPack ? "NO ACTIVE PACK"
+          : "CLAIM DAILY ৳" + total.toLocaleString("en-BD");
+      }
+      if (status) {
+        status.textContent = !atiearnUser ? "Claim করতে Sign in করুন।"
+          : !loaded ? "Pack status load হচ্ছে…"
+          : noPack ? "আপনার কোনো active pack নেই। ৳ daily reward পেতে Server tab থেকে একটি pack activate করুন।"
+          : claimed ? "আজকের reward claim করা হয়েছে · সক্রিয় pack: " + packs.length
+          : "সক্রিয় pack " + packs.length + "টি · আজকের মোট reward ৳" + total.toLocaleString("en-BD");
+      }
+    }
+
+    function atiearnMoveCalendar(delta) {
+      atiearnCalendarMonthOffset = Math.max(-12, Math.min(12, atiearnCalendarMonthOffset + Number(delta || 0)));
+      atiearnRenderCalendar();
+    }
+
     async function atiearnRecordCalendarCheckin() {
-      if(!atiearnRequireLogin())return;
-      const today=atiearnTodayKey();
-      if(atiearnCalendarCheckins.includes(today)){showToast("Today's attendance is already saved.");atiearnRenderCalendar();return;}
-      const button=document.getElementById("atiearnCalendarCheckinBtn");
-      if(button)button.disabled=true;
-      try{
-        const {error}=await atiearnSupabase.from("member_calendar_checkins").insert({user_id:atiearnUser.id,checkin_date:today});
-        if(error)throw error;
-        atiearnCalendarCheckins.unshift(today);
+      if (!atiearnRequireLogin()) return;
+      if (!atiearnPackStatus) {
+        await atiearnLoadPackStatus();
+      }
+      if (!atiearnPackStatus) {
+        showToast("Daily reward status load হয়নি। আবার চেষ্টা করুন।");
+        return;
+      }
+      if (!(atiearnPackStatus.packs || []).length) {
+        showToast("কোনো active pack নেই। আগে একটি pack activate করুন।");
+        switchTab("tabServer");
+        return;
+      }
+
+      const button = document.getElementById("atiearnCalendarCheckinBtn");
+      if (button) button.disabled = true;
+      try {
+        const { data, error } = await atiearnSupabase.rpc("claim_daily_pack_reward");
+        if (error) throw error;
+        atiearnBalance = Number(data.balance);
+        if (atiearnProfile) atiearnProfile.balance = atiearnBalance;
+        if (!atiearnCalendarCheckins.includes(String(data.claim_date).slice(0, 10))) {
+          atiearnCalendarCheckins.unshift(String(data.claim_date).slice(0, 10));
+        }
+        atiearnPackStatus = {
+          ...(atiearnPackStatus || {}),
+          claimed_today: true,
+          claim_dates: atiearnCalendarCheckins
+        };
+        atiearnRenderDashboard();
         atiearnRenderCalendar();
-        showToast("Today's attendance saved.");
-      }catch(error){
-        if(button)button.disabled=false;
-        showToast(error.code==="23505"?"Today's attendance is already saved.":(error.message||"Attendance could not be saved."));
-        atiearnRenderCalendar();
+        showToast("৳" + Number(data.amount).toLocaleString("en-BD") + " claim হয়েছে (" + data.packs + "টি active pack)।");
+        atiearnLoadMemberSafe().catch(() => {});
+      } catch (error) {
+        const message = String(error?.message || "");
+        showToast(message.includes("ALREADY_CLAIMED") ? "আজকের reward আগেই claim করা হয়েছে।"
+          : message.includes("NO_ACTIVE_PACK") ? "কোনো active pack নেই। আগে একটি pack activate করুন।"
+          : message || "Claim করা যায়নি।");
+        await atiearnLoadPackStatus().catch(() => {});
       }
     }
 
