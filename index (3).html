@@ -4371,6 +4371,10 @@
       if(document.querySelector(".payment-screen.show"))return;
       atiearnLoadMemberSafe().catch(error=>console.warn("Activation status polling failed:",error));
     },15000);
+    window.setInterval(() => {
+      if(document.hidden||!atiearnUser||!document.getElementById("tabHome")?.classList.contains("active"))return;
+      atiearnLoadWeeklyReferralLeaderboard(true).catch(error=>console.warn("Weekly leaderboard refresh failed:",error));
+    },60*60*1000);
 
     updateDemoDashboard();
     updateDemoServers();
