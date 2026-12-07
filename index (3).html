@@ -206,6 +206,13 @@
     .daily-quiz-option { display:flex; align-items:flex-start; gap:8px; padding:9px 10px; border:1px solid #dce5f1; border-radius:10px; background:#f8faff; color:#33435c; font-size:10px; line-height:1.5; }
     .daily-quiz-option input { margin-top:2px; accent-color:#17479e; }
     .daily-quiz-option:has(input:checked) { border-color:#17479e; background:#edf3ff; }
+    .daily-quiz-content.is-hidden { filter:blur(7px); opacity:.32; pointer-events:none; user-select:none; }
+    .daily-quiz-start-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:11px; }
+    .daily-quiz-timer { color:#17479e; font-size:11px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .daily-quiz-start { display:inline-flex; align-items:center; justify-content:center; min-height:35px; padding:0 14px; border:0; border-radius:10px; background:linear-gradient(110deg,#123c98,#2464cf); color:#fff; font-size:10px; font-weight:900; }
+    .daily-quiz-start:disabled { background:#aab2bf; color:#fff; cursor:not-allowed; opacity:1; }
+    .daily-quiz-submit:disabled { background:#aab2bf; color:#fff; opacity:1; cursor:not-allowed; }
+    #tasksLockedContent .daily-quiz-question, #tasksLockedContent .daily-quiz-options { -webkit-user-select:none; user-select:none; }
 
     .tasks-lock-wrap { position:relative; min-height:150px; margin-top:12px; }
     .tasks-locked-content { transition:filter .2s ease; }
@@ -3750,6 +3757,51 @@
       }[ch]));
     }
 
+    window.atiearnQuizTimers = window.atiearnQuizTimers || {};
+    function atiearnRunDailyQuizTimer(questionId, startedAt) {
+      const id=Number(questionId);
+      if(window.atiearnQuizTimers[id]) clearInterval(window.atiearnQuizTimers[id]);
+      const tick=()=>{
+        const remaining=Math.max(0,30-Math.floor((Date.now()-new Date(startedAt).getTime())/1000));
+        const timer=document.getElementById("dailyQuizTimer_"+id);
+        if(timer) timer.textContent=remaining+"s";
+        if(remaining<=0){
+          clearInterval(window.atiearnQuizTimers[id]);
+          delete window.atiearnQuizTimers[id];
+          const submit=document.getElementById("dailyQuizSubmit_"+id);
+          const startButton=document.getElementById("dailyQuizStart_"+id);
+          const content=document.getElementById("dailyQuizContent_"+id);
+          const status=document.getElementById("dailyQuizStatus_"+id);
+          if(submit){submit.disabled=true;submit.textContent="TIME UP · LOCKED";}
+          if(startButton){startButton.disabled=true;startButton.textContent="FAILED";}
+          if(content)content.classList.add("is-hidden");
+          document.querySelectorAll('input[name="dailyQuizAnswer_'+id+'"]').forEach(input=>input.disabled=true);
+          if(status)status.textContent="৩০ সেকেন্ড শেষ। এই প্রশ্নটি লক হয়েছে।";
+          atiearnLoadDailyQuiz().catch(()=>{});
+        }
+      };
+      tick();
+      if(Date.now()-new Date(startedAt).getTime()<30000) {
+        window.atiearnQuizTimers[id]=setInterval(tick,250);
+      }
+    }
+
+    async function atiearnStartDailyQuiz(questionId) {
+      if(!atiearnRequireLogin()) return;
+      if(!atiearnProfile || atiearnProfile.is_active!==true){showToast("Account active হলে Task unlock হবে।");return;}
+      const button=document.getElementById("dailyQuizStart_"+Number(questionId));
+      if(button){button.disabled=true;button.textContent="STARTING...";}
+      try{
+        const {data,error}=await atiearnSupabase.rpc("start_daily_learning_quiz",{p_question_id:Number(questionId)});
+        if(error)throw error;
+        await atiearnLoadDailyQuiz();
+      }catch(error){
+        if(button){button.disabled=true;button.textContent="LOCKED";}
+        showToast(String(error?.message||"Quiz start করা যায়নি।"));
+        await atiearnLoadDailyQuiz();
+      }
+    }
+
     async function atiearnLoadDailyQuiz() {
       if(!atiearnUser || !atiearnProfile || atiearnProfile.is_active !== true || atiearnDailyQuizLoading) return;
       atiearnDailyQuizLoading=true;
@@ -3764,16 +3816,23 @@
         const status=document.getElementById("dailyQuizStatus");
         if(date) date.textContent="তারিখ: "+data.quiz_date+" · প্রতিদিন বাংলাদেশ সময় রাত ১২টায় রিফ্রেশ";
         if(progress) progress.textContent="সম্পন্ন: "+Number(data.completed_count||0)+" / 10 · বাকি reward: ৳"+((10-Number(data.completed_count||0))*2);
-        if(status) status.textContent="প্রতিটি সঠিক উত্তরে ৳২ · দৈনিক সর্বোচ্চ ৳২০";
+        if(status) status.textContent="প্রতিটি সঠিক উত্তরে ৳২ · দৈনিক সর্বোচ্চ ৳২০ · প্রতিটি প্রশ্নে ৩০ সেকেন্ড";
         if(host) host.innerHTML=(data.questions||[]).map((item,index)=>{
           const id=Number(item.question_id);
+          const completed=Boolean(item.completed), failed=Boolean(item.failed);
+          const started=Boolean(item.started_at) && !completed && !failed;
           const safeQuestion=atiearnEscapeQuizText(item.question);
           const safeTopic=atiearnEscapeQuizText(item.topic||"General");
           const opts=(item.options||[]).map((option,optIndex)=>
-            '<label class="daily-quiz-option"><input type="radio" name="dailyQuizAnswer_'+id+'" value="'+(optIndex+1)+'" '+(item.completed?'disabled':'')+'><span>'+String.fromCharCode(65+optIndex)+'. '+atiearnEscapeQuizText(option)+'</span></label>'
+            '<label class="daily-quiz-option"><input type="radio" name="dailyQuizAnswer_'+id+'" value="'+(optIndex+1)+'" '+((completed||failed||!started)?'disabled':'')+'><span>'+String.fromCharCode(65+optIndex)+'. '+atiearnEscapeQuizText(option)+'</span></label>'
           ).join("");
-          return '<section class="card task-card learning-task-card" style="margin-top:10px;padding:13px"><div class="task-info" style="width:100%"><b>প্রশ্ন '+(index+1)+' · '+safeTopic+'</b><small>সঠিক উত্তরের পুরস্কার ৳২</small><div class="daily-quiz-question">'+safeQuestion+'</div><div class="daily-quiz-options">'+opts+'</div><button class="learning-task-button" type="button" id="dailyQuizSubmit_'+id+'" onclick="atiearnClaimDailyQuiz('+id+')" '+(item.completed?'disabled':'')+'>'+(item.completed?'COMPLETED · ৳২':'SUBMIT ANSWER · ৳২')+'</button><small class="learning-task-status" id="dailyQuizStatus_'+id+'">'+(item.completed?'এই প্রশ্নের reward Main Balance-এ যোগ হয়েছে।':'একটি উত্তর নির্বাচন করে Submit করুন।')+'</small></div></section>';
+          const hidden=!started;
+          const buttonLabel=completed?'COMPLETED · ৳২':failed?'FAILED · LOCKED':started?'IN PROGRESS':'START NOW';
+          const statusText=completed?'এই প্রশ্নের reward Main Balance-এ যোগ হয়েছে।':failed?'সময় শেষ বা ভুল উত্তর। প্রশ্নটি আজকের জন্য লক।':started?'৩০ সেকেন্ডের মধ্যে সঠিক উত্তর দিন।':'Start Now চাপলে প্রশ্ন দেখা যাবে এবং ৩০ সেকেন্ড শুরু হবে।';
+          const startedAt=started?item.started_at:"";
+          return '<section class="card task-card learning-task-card" style="margin-top:10px;padding:13px"><div class="task-info" style="width:100%"><b>প্রশ্ন '+(index+1)+' · '+safeTopic+'</b><small>সঠিক উত্তরের পুরস্কার ৳২ · মাঝারি লেভেল</small><div class="daily-quiz-start-row"><button class="daily-quiz-start" type="button" id="dailyQuizStart_'+id+'" onclick="atiearnStartDailyQuiz('+id+')" '+((completed||failed||started)?'disabled':'')+'>'+buttonLabel+'</button><span class="daily-quiz-timer" id="dailyQuizTimer_'+id+'">'+(started?'30s':'00s')+'</span></div><div id="dailyQuizContent_'+id+'" class="daily-quiz-content '+(hidden?'is-hidden':'')+'"><div class="daily-quiz-question">'+safeQuestion+'</div><div class="daily-quiz-options">'+opts+'</div></div><button class="learning-task-button daily-quiz-submit" type="button" id="dailyQuizSubmit_'+id+'" onclick="atiearnClaimDailyQuiz('+id+')" '+((!started||completed||failed)?'disabled':'')+'>'+(completed?'COMPLETED · ৳২':failed?'FAILED · LOCKED':'SUBMIT ANSWER · ৳২')+'</button><small class="learning-task-status" id="dailyQuizStatus_'+id+'">'+statusText+'</small></div></section>';
         }).join("");
+        (data.questions||[]).forEach(item=>{if(item.started_at&&!item.completed&&!item.failed)atiearnRunDailyQuizTimer(item.question_id,item.started_at);});
       } catch(error) {
         if(host) host.innerHTML='<small class="learning-task-status">'+atiearnEscapeQuizText(error?.message||"আজকের প্রশ্ন লোড করা যায়নি।")+'</small>';
       } finally { atiearnDailyQuizLoading=false; }
@@ -3783,17 +3842,24 @@
       if(!atiearnRequireLogin()) return;
       if(!atiearnProfile || atiearnProfile.is_active!==true){showToast("Account active হলে Task unlock হবে।");return;}
       if(!atiearnDailyQuiz){await atiearnLoadDailyQuiz();if(!atiearnDailyQuiz)return;}
-      const selected=document.querySelector('input[name="dailyQuizAnswer_'+Number(questionId)+'"]:checked');
-      const button=document.getElementById("dailyQuizSubmit_"+Number(questionId));
-      const status=document.getElementById("dailyQuizStatus_"+Number(questionId));
+      const id=Number(questionId);
+      const selected=document.querySelector('input[name="dailyQuizAnswer_'+id+'"]:checked');
+      const button=document.getElementById("dailyQuizSubmit_"+id);
+      const status=document.getElementById("dailyQuizStatus_"+id);
       if(!selected){showToast("আগে এই প্রশ্নের একটি উত্তর নির্বাচন করুন।");return;}
       if(button){button.disabled=true;button.textContent="CHECKING...";}
       try {
         const {data,error}=await atiearnSupabase.rpc("claim_daily_learning_quiz",{
-          p_question_id:Number(questionId),
+          p_question_id:id,
           p_answer:Number(selected.value)
         });
         if(error)throw error;
+        if(!data?.correct){
+          if(status)status.textContent=data?.reason==="সময় শেষ"?"সময় শেষ। এই প্রশ্নটি লক হয়েছে।":"ভুল উত্তর। এই প্রশ্নটি লক হয়েছে।";
+          showToast(data?.reason==="সময় শেষ"?"সময় শেষ! প্রশ্নটি লক হয়েছে।":"ভুল উত্তর! প্রশ্নটি লক হয়েছে।");
+          await atiearnLoadDailyQuiz();
+          return;
+        }
         atiearnBalance=Number(data.balance ?? (atiearnBalance+2));
         if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
         atiearnRenderDashboard();
@@ -3805,6 +3871,17 @@
         showToast(String(error?.message||"Quiz complete হয়নি।"));
       }
     }
+
+    // Task-tab anti-copy deterrents. Browsers cannot guarantee screenshot blocking.
+    (function(){
+      const taskArea=document.getElementById("tasksLockedContent");
+      if(!taskArea || taskArea.dataset.quizGuard==="1") return;
+      taskArea.dataset.quizGuard="1";
+      ["copy","cut","contextmenu","dragstart"].forEach(type=>taskArea.addEventListener(type,event=>event.preventDefault()));
+      taskArea.addEventListener("keydown",event=>{
+        if((event.ctrlKey||event.metaKey)&&["c","x","s","p","u"].includes(String(event.key).toLowerCase())) event.preventDefault();
+      });
+    })();
 
     async function recordDemoCheckin() {
       if(!atiearnRequireLogin()) return;
