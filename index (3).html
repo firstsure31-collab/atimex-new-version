@@ -1154,7 +1154,16 @@
       .splash-word { gap:1px; }
     }
 
-[hidden]{display:none!important}\n    </style>
+[hidden]{display:none!important}\n    
+.tgpt-profile-entry{margin:12px 0;border-color:rgba(59,130,246,.25)!important;background:linear-gradient(110deg,rgba(37,99,235,.10),rgba(14,165,233,.04))!important}
+#atiearnTGPTModal{position:fixed;inset:0;z-index:10020;display:none;align-items:flex-end;justify-content:center;padding:12px;background:rgba(2,8,18,.68);backdrop-filter:blur(8px)}
+#atiearnTGPTModal.open{display:flex}.tgpt-shell{display:flex;flex-direction:column;width:min(560px,100%);height:min(760px,88dvh);overflow:hidden;border-radius:24px;background:#f8fbff;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.tgpt-head{display:flex;align-items:center;gap:11px;padding:15px;background:linear-gradient(120deg,#102b55,#155eaa);color:white}.tgpt-head div:nth-child(2){flex:1}.tgpt-head small{display:block;color:#cfe4ff}.tgpt-head button{border:0;background:transparent;color:white;font-size:21px}
+.tgpt-messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#eef5ff}.tgpt-msg{max-width:88%;padding:11px 13px;border-radius:15px;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.tgpt-msg.bot{align-self:flex-start;background:white;color:#19324f;border:1px solid #dce8f7}.tgpt-msg.user{align-self:flex-end;background:#1766c2;color:white}
+.tgpt-quick{display:flex;gap:7px;overflow:auto;padding:8px 12px}.tgpt-quick button{white-space:nowrap;border:1px solid #cfe0f5;border-radius:999px;padding:7px 10px;background:white;color:#18549a;font-size:11px}
+.tgpt-compose{display:flex;gap:8px;padding:12px;background:white}.tgpt-compose input{min-width:0;flex:1;border:1px solid #cbd9ea;border-radius:13px;padding:12px}.tgpt-compose button{width:44px;border:0;border-radius:13px;background:#1766c2;color:white}
+@media(min-width:650px){#atiearnTGPTModal{align-items:center}}
+</style>
 </head>
 <body>
   <section id="atimexSplash" aria-label="ATIEARNBD intro animation">
@@ -1455,6 +1464,7 @@
           <span class="admin-entry-copy"><b>Admin Panel</b><small>Administrator controls & management</small></span>
           <i class="fa-solid fa-chevron-right"></i>
         </button>
+        <button type="button" class="admin-panel-entry tgpt-profile-entry" onclick="window.atiearnOpenTGPT()"><span class="admin-entry-icon"><i class="fa-solid fa-robot"></i></span><span class="admin-entry-copy"><b>Chat with TGPT Pro</b><small>ATIEARNBD Help Assistant · বাংলা ও English</small></span><i class="fa-solid fa-chevron-right"></i></button>
         <div class="profile-menu-heading"><span>Financial Services</span><small>WALLET & RECORDS</small></div>
         <div class="card profile-services">
           <button class="service-row" onclick="openProfilePopup('wallet')"><span class="service-icon mint"><i class="fa-solid fa-wallet"></i></span><span class="service-copy"><b>Wallet</b><small>Manage all balances</small></span><i class="fa-solid fa-chevron-right"></i></button>
@@ -2094,6 +2104,7 @@
         atiearnUpdateScrollLock();
         return;
       }
+      if(key==="network"){atiearnOpenReferralPanel();return;}
       const data = {
         personal: { title:"Personal Details", html:'<div class="profile-popup-card"><strong>Member profile</strong><small>Name, email address and profile photo editing will be available after secure account authentication is connected.</small></div>' },
         wallet: { title:"Wallet", html:'<div class="profile-popup-stats"><div class="profile-popup-stat"><small>MAIN BDT BALANCE</small><b>'+atiearnFormatTaka(atiearnBalance)+'</b></div></div><div class="profile-popup-card"><strong>Manage all balances</strong><small>Deposits, BDT rewards and withdrawals are tracked in your main wallet balance.</small></div><button class="gbtn full" onclick="closeAction();switchTab(\'tabWallet\')">Open Wallet Activity</button>' },
@@ -4821,7 +4832,7 @@ async function atiearnAdminCreateRedeemCode(event){
  }
 }
 function atiearnAdminSwitchTab(tab){
- if(!["members","support","withdraw","activation","package","deposit","redeem"].includes(tab))return;
+ if(!["members","support","withdraw","activation","package","deposit","redeem","tgpt"].includes(tab))return;
  atiearnAdminState.tab=tab;
  if(tab==="withdraw")atiearnAdminState.withdrawMethod="all";
  document.querySelectorAll("#atiearnAdminShell [data-aa-tab]").forEach(b=>b.classList.toggle("active",b.dataset.aaTab===tab));
@@ -4829,6 +4840,7 @@ function atiearnAdminSwitchTab(tab){
  const search=document.getElementById("aaAdminSearch");if(search)search.value="";
  atiearnAdminRenderCurrent();
  if(tab==="redeem")atiearnAdminLoadRedeemCodes();
+ if(tab==="tgpt")window.atiearnAdminLoadTGPT();
 }
 async function atiearnAdminEdgeError(error){
  let message=error?.message||"Edge Function request failed.";
@@ -4890,8 +4902,9 @@ function atiearnAdminRenderStats(){
 }
 function atiearnAdminRenderCurrent(){
  const q=(document.getElementById("aaAdminSearch")?.value||"").trim().toLowerCase(),tab=atiearnAdminState.tab;
- const map={members:"aaMembersList",support:"aaSupportList",withdraw:"aaWithdrawList",activation:"aaActivationList",package:"aaPackageList",deposit:"aaDepositList",redeem:"aaRedeemCodesList"},el=document.getElementById(map[tab]);if(!el)return;
+ const map={members:"aaMembersList",support:"aaSupportList",withdraw:"aaWithdrawList",activation:"aaActivationList",package:"aaPackageList",deposit:"aaDepositList",redeem:"aaRedeemCodesList",tgpt:"aaTGPTKnowledgeList"},el=document.getElementById(map[tab]);if(!el)return;
  if(tab==="redeem"){atiearnAdminRenderRedeemCodes();return;}
+ if(tab==="tgpt"){window.atiearnAdminLoadTGPT();return;}
  if(tab==="withdraw"||tab==="activation"||tab==="package"||tab==="deposit"){atiearnAdminRenderPayments(tab,el,q);return;}
  if(tab==="members"){
   const rows=atiearnAdminState.members.filter(x=>[x.full_name,x.mobile_number,x.email,x.id].join(" ").toLowerCase().includes(q));
@@ -5107,6 +5120,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
         <button class="aa-tab" data-aa-tab="package" onclick="atiearnAdminSwitchTab('package')">PACKAGES</button>
         <button class="aa-tab" data-aa-tab="deposit" onclick="atiearnAdminSwitchTab('deposit')">DEPOSITS</button>
         <button class="aa-tab" data-aa-tab="redeem" onclick="atiearnAdminSwitchTab('redeem')">REDEEM CODES</button>
+        <button class="aa-tab" data-aa-tab="tgpt" onclick="atiearnAdminSwitchTab('tgpt')">TGPT UPGRADE</button>
       </nav><input id="aaAdminSearch" class="aa-search" type="search" placeholder="Search current section..." oninput="atiearnAdminRenderCurrent()"></div>
       <section class="aa-panel active" data-aa-panel="members"><h4 class="aa-section-title">Registered members</h4><p class="aa-muted">Member profile records from Supabase. Search by name, phone or user ID.</p><div class="aa-list" id="aaMembersList"><div class="aa-empty">Open this tab to load members.</div></div></section>
       <section class="aa-panel" data-aa-panel="support"><h4 class="aa-section-title">Support inbox</h4><p class="aa-muted">Review support tickets and update their status.</p><div class="aa-list" id="aaSupportList"><div class="aa-empty">Open this tab to load tickets.</div></div></section>
@@ -5114,6 +5128,18 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
       <section class="aa-panel" data-aa-panel="activation"><h4 class="aa-section-title">Account activation requests</h4><p class="aa-muted">Only the ৳100 account activation payment requests appear here. Approving a verified request activates the member account.</p><div class="aa-list" id="aaActivationList"><div class="aa-empty">Open this tab to load account activation requests.</div></div></section>
       <section class="aa-panel" data-aa-panel="package"><h4 class="aa-section-title">Package purchase requests</h4><p class="aa-muted">Only member package purchase requests appear here. Verify the payment method, sender number and TrxID before approval.</p><div class="aa-list" id="aaPackageList"><div class="aa-empty">Open this tab to load package requests.</div></div></section>
       <section class="aa-panel" data-aa-panel="deposit"><h4 class="aa-section-title">Deposit requests</h4><p class="aa-muted">Only normal wallet deposit requests appear here. Approved deposits are credited to the member’s main BDT balance.</p><div class="aa-list" id="aaDepositList"><div class="aa-empty">Open this tab to load deposit requests.</div></div></section>
+      <section class="aa-panel" data-aa-panel="tgpt"><h4 class="aa-section-title">TGPT Upgrade · Type to Update TGPT</h4>
+        <p class="aa-muted">এখানে লেখা update Publish করলে TGPT সেটি member প্রশ্নের উত্তরে ব্যবহার করবে।</p>
+        <form id="aaTGPTForm" onsubmit="window.atiearnAdminSaveTGPT(event)" style="display:grid;gap:10px;max-width:700px">
+          <label class="aa-muted">CATEGORY<input id="aaTGPTCategory" class="aa-search" value="general" maxlength="60"></label>
+          <label class="aa-muted">UPDATE TITLE<input id="aaTGPTTitle" class="aa-search" maxlength="180" required></label>
+          <label class="aa-muted">QUESTION VARIANTS · প্রতি লাইনে একটি<textarea id="aaTGPTQuestions" class="aa-search" rows="4"></textarea></label>
+          <label class="aa-muted">KEYWORDS · কমা দিয়ে আলাদা করুন<input id="aaTGPTKeywords" class="aa-search"></label>
+          <label class="aa-muted">ANSWER<textarea id="aaTGPTAnswer" class="aa-search" rows="6" required></textarea></label>
+          <label class="aa-muted"><input id="aaTGPTPublish" type="checkbox" checked> Publish update for members</label>
+          <button class="aa-action" type="submit">SAVE TGPT UPDATE</button><div id="aaTGPTStatus" class="aa-status"></div>
+        </form><div class="aa-list" id="aaTGPTKnowledgeList"></div>
+      </section>
       <section class="aa-panel" data-aa-panel="redeem"><h4 class="aa-section-title">Create redeem codes</h4><p class="aa-muted">একবারে একাধিক আলাদা reward code তৈরি করুন। Prefix স্থায়ী থাকবে, প্রতিটি কোডের secret অংশ অটোমেটিক তৈরি হবে।</p>
         <form onsubmit="atiearnAdminCreateRedeemCode(event)" style="display:grid;gap:10px;max-width:480px">
           <label style="display:grid;gap:5px;font-size:10px;font-weight:800;color:#dbe5f0">FIXED CODE PREFIX<input id="aaRedeemPrefixInput" class="aa-search" type="text" maxlength="16" value="ATRNBD" placeholder="ATRNBD" autocomplete="off" style="width:100%;text-transform:uppercase"></label>
@@ -5204,6 +5230,12 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
 })();
 </script>
 
+  <section id="atiearnTGPTModal" aria-hidden="true"><div class="tgpt-shell" role="dialog" aria-modal="true" aria-label="TGPT Pro chat">
+<header class="tgpt-head"><div><b>TGPT Pro</b><small>ATIEARNBD Help Assistant</small></div><button type="button" onclick="window.atiearnCloseTGPT()">×</button></header>
+<div id="tgptMessages" class="tgpt-messages" aria-live="polite"><div class="tgpt-msg bot">আসসালামু আলাইকুম! আমি ATIEARNBD থেকে TGPT। আপনাকে কীভাবে সাহায্য করতে পারি?</div></div>
+<div class="tgpt-quick"><button type="button" onclick="window.atiearnTGPTQuick('নিজের Referral Code কীভাবে কপি করব?')">Referral Guide</button><button type="button" onclick="window.atiearnTGPTQuick('Account কীভাবে active করব?')">Activation</button><button type="button" onclick="window.atiearnTGPTQuick('Daily Quiz কীভাবে খেলব?')">Daily Quiz</button></div>
+<form class="tgpt-compose" onsubmit="window.atiearnTGPTSend(event)"><input id="tgptInput" maxlength="500" placeholder="আপনার প্রশ্ন লিখুন..."><button type="submit">➤</button></form>
+</div></section>
   <aside id="atiearnTelegramJoinPopup" role="dialog" aria-live="polite" aria-label="Telegram channel invitation">
     <h3 class="tg-join-title">আমাদের Telegram চ্যানেলে জয়েন করুন</h3>
     <p class="tg-join-copy">নতুন আপডেট, গুরুত্বপূর্ণ ঘোষণা ও খবর পেতে আমাদের Telegram চ্যানেলে যুক্ত থাকুন।</p>
