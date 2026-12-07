@@ -1283,7 +1283,7 @@
         <div class="eyebrow">SERVER PACKAGES</div>
         <h1 class="page-title">My Servers</h1>
         <p class="page-subtitle">আপনার পছন্দের server package এবং মেয়াদ নির্বাচন করুন।</p>
-        <div class="card server-hero"><h3>Choose Your Package</h3><p>প্রতিটি প্যাকেজে ৭, ১৫ ও ৩০ দিনের মেয়াদ রয়েছে। BUY NOW চাপলে মেয়াদ ও payment method নির্বাচন করতে পারবেন।</p></div>
+        <div class="card server-hero"><h3>Choose Your Package</h3><p>প্যাকেজ অনুযায়ী ৭, ১৫ ও ৩০ দিনের মেয়াদ রয়েছে। BUY NOW চাপলে মেয়াদ ও payment method নির্বাচন করতে পারবেন।</p></div>
         <div class="server-package-grid">
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 01</span></div>
@@ -1324,27 +1324,27 @@
           <article class="card server-package">
             <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 05</span></div>
             <div class="server-art bronze"><i class="fa-solid fa-medal"></i></div>
-            <h3>Bronze</h3><p class="server-desc">Bronze seven-day package</p>
-            <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 2,500</b></div>
+            <h3>Starter</h3><p class="server-desc">Starter seven-day package</p>
+            <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 2,000</b></div>
             <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
-            <button class="gbtn full" id="serverBtnBronze" onclick="openPackageDurationPicker('bronze')">BUY NOW</button>
+            <button class="gbtn full" id="serverBtnStarter2000" onclick="openPackageDurationPicker('starter2000')">BUY NOW</button>
           </article>
           <article class="card server-package">
-            <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 06</span></div>
+            <div class="server-package-top"><span class="plan-ribbon">১৫ ও ৩০ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 06</span></div>
             <div class="server-art standard"><i class="fa-solid fa-layer-group"></i></div>
-            <h3>Standard</h3><p class="server-desc">Standard seven-day package</p>
+            <h3>Standard</h3><p class="server-desc">Standard 15 &amp; 30-day package</p>
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 1,000</b></div>
-            <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
+            <div class="server-facts"><div><small>PACKAGE DURATION</small><b>১৫ ও ৩০ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
             <button class="gbtn full" id="serverBtnStandard" onclick="openPackageDurationPicker('standard')">BUY NOW</button>
           </article>
           <article class="card server-package">
-            <div class="server-package-top"><span class="plan-ribbon">৭ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 07</span></div>
+            <div class="server-package-top"><span class="plan-ribbon">৩০ দিনের প্যাকেজ</span><span class="server-chip">PACKAGE 07</span></div>
             <div class="server-art basic"><i class="fa-solid fa-seedling"></i></div>
-            <h3>Basic</h3><p class="server-desc">Basic seven-day package</p>
+            <h3>Basic</h3><p class="server-desc">Basic 30-day package</p>
             <div class="server-price-block"><small>প্যাকেজ মূল্য</small><b>৳ 500</b></div>
-            <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৭ দিন</b></div></div>
+            <div class="server-facts"><div><small>PACKAGE DURATION</small><b>৩০ দিন</b></div></div>
             <div class="server-sample-warning">.</div>
             <button class="gbtn full" id="serverBtnBasic" onclick="openPackageDurationPicker('basic')">BUY NOW</button>
           </article>
@@ -1646,16 +1646,56 @@
       platinum:{name:"Platinum",price:7000,priceLabel:"৳ 7,000",days:7},
       gold:{name:"Gold",price:5000,priceLabel:"৳ 5,000",days:7},
       silver:{name:"Silver",price:3000,priceLabel:"৳ 3,000",days:7},
-      bronze:{name:"Bronze",price:2500,priceLabel:"৳ 2,500",days:7},
+      starter2000:{name:"Starter",price:2000,priceLabel:"৳ 2,000",days:7},
       standard:{name:"Standard",price:1000,priceLabel:"৳ 1,000",days:7},
       basic:{name:"Basic",price:500,priceLabel:"৳ 500",days:7}
     };
     let paymentContext = {type:"deposit",packageKey:null,packageDays:null,method:null,step:"chooser"};
+    // Exact per-duration totals and daily rates (not auto-calculated).
+    // Only the durations listed here are offered/allowed for each package.
+    const ATIEARN_PACKAGE_DURATION_PLANS = {
+      starter2000:{
+        7:{total:1540,daily:220},
+        15:{total:4200,daily:280},
+        30:{total:4700,daily:156.67}
+      },
+      premium:{
+        7:{total:14000,daily:2000},
+        15:{total:18500,daily:1233.33},
+        30:{total:25000,daily:833.33}
+      },
+      platinum:{
+        7:{total:8750,daily:1250},
+        15:{total:11900,daily:793.33},
+        30:{total:16100,daily:536.67}
+      },
+      gold:{
+        7:{total:5250,daily:750},
+        15:{total:8500,daily:566.66},
+        30:{total:11750,daily:391.67}
+      },
+      silver:{
+        7:{total:4050,daily:578.57},
+        15:{total:5100,daily:340},
+        30:{total:7050,daily:235}
+      },
+      standard:{
+        15:{total:1800,daily:120},
+        30:{total:2350,daily:78.33}
+      },
+      basic:{
+        30:{total:1000,daily:33.33}
+      }
+    };
+    function atiearnPackageDurations(packageKey){
+      return Object.keys(ATIEARN_PACKAGE_DURATION_PLANS[packageKey]||{}).map(Number).filter(d=>[7,15,30].includes(d)).sort((a,b)=>a-b);
+    }
     function atiearnGetPackagePlan(packageKey,days){
       const pack=DEMO_SERVER_PACKAGES[packageKey];
       if(!pack || ![7,15,30].includes(Number(days)))return null;
-      const total=Math.round(pack.price*Number(days)/7);
-      return {name:pack.name,days:Number(days),price:total,priceLabel:atiearnFormatTaka(total),dailyAverage:total/Number(days)};
+      const exact=ATIEARN_PACKAGE_DURATION_PLANS[packageKey]?.[Number(days)];
+      if(!exact)return null;
+      return {name:pack.name,days:Number(days),price:exact.total,priceLabel:atiearnFormatTaka(exact.total),dailyAverage:exact.daily};
     }
     function openPackageDurationPicker(packageKey){
       const pack=DEMO_SERVER_PACKAGES[packageKey];
@@ -1664,15 +1704,16 @@
       const modalBody=document.getElementById("modalBody");
       if(modalTitle)modalTitle.textContent=pack.name+" · মেয়াদ নির্বাচন";
       if(modalBody){
-        modalBody.innerHTML='<p style="margin:0 0 12px;color:#788394;font-size:12px;line-height:1.6">আপনার প্রয়োজন অনুযায়ী প্যাকেজের মেয়াদ বেছে নিন। মেয়াদ অনুযায়ী মোট package fee স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>'+[7,15,30].map(days=>{
+        modalBody.innerHTML='<p style="margin:0 0 12px;color:#788394;font-size:12px;line-height:1.6">আপনার প্রয়োজন অনুযায়ী প্যাকেজের মেয়াদ বেছে নিন। মেয়াদ অনুযায়ী মোট package fee স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>'+atiearnPackageDurations(packageKey).map(days=>{
           const plan=atiearnGetPackagePlan(packageKey,days);
           return '<button type="button" class="gbtn full" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;padding:13px 14px;min-height:58px;text-align:left" onclick="selectServerPackageDuration(\''+packageKey+'\','+days+')"><span><b>'+days+' Days</b><small style="display:block;margin-top:4px;font-size:10px;opacity:.8">দৈনিক গড় fee '+atiearnFormatTaka(plan.dailyAverage)+'</small></span><strong>'+plan.priceLabel+'</strong></button>';
-        }).join('')+'<p style="margin:10px 0 0;color:#8b929d;font-size:10px;line-height:1.5">দৈনিক অঙ্কটি package fee-এর গড় ভাগ; এটি লাভ, আয় বা নিশ্চিত payout নয়।</p>';
+        }).join('')+'<p style="margin:10px 0 0;color:#8b929d;font-size:10px;line-height:1.5">দৈ.</p>';
       }
       document.getElementById("actionModal")?.classList.add("show");
       atiearnUpdateScrollLock();
     }
     function selectServerPackageDuration(packageKey,days){
+      if(!atiearnGetPackagePlan(packageKey,days))return;
       closeAction();
       openPaymentMethodsUI("package",packageKey,null,days);
     }
@@ -2056,7 +2097,7 @@
     }
     function updateDemoServers() {
       const names = Object.fromEntries(Object.entries(DEMO_SERVER_PACKAGES).map(([key,pack])=>[key,pack.name]));
-      const icons = { premium:"fa-gem", platinum:"fa-crown", gold:"fa-medal", silver:"fa-award", bronze:"fa-medal", standard:"fa-layer-group", basic:"fa-seedling" };
+      const icons = { premium:"fa-gem", platinum:"fa-crown", gold:"fa-medal", silver:"fa-award", bronze:"fa-medal", starter2000:"fa-medal", standard:"fa-layer-group", basic:"fa-seedling" };
       const active = getDemoServers();
       const activeEl = document.getElementById("myServersList");
       const historyEl = document.getElementById("serverHistoryList");
@@ -3229,8 +3270,8 @@
       "Starter, VIP ও Legend package-এর তথ্য এবং activation history.":"Starter, VIP ও Legend প্যাকেজের তথ্য এবং অ্যাক্টিভেশন ইতিহাস।",
       "Premium seven-day package":"প্রিমিয়াম ৭ দিনের প্যাকেজ","Platinum seven-day package":"প্লাটিনাম ৭ দিনের প্যাকেজ",
       "Gold seven-day package":"গোল্ড ৭ দিনের প্যাকেজ","Silver seven-day package":"সিলভার ৭ দিনের প্যাকেজ",
-      "Bronze seven-day package":"ব্রোঞ্জ ৭ দিনের প্যাকেজ","Standard seven-day package":"স্ট্যান্ডার্ড ৭ দিনের প্যাকেজ",
-      "Basic seven-day package":"বেসিক ৭ দিনের প্যাকেজ","No active package status":"কোনো সক্রিয় প্যাকেজ নেই",
+      "Starter seven-day package":"স্টার্টার ৭ দিনের প্যাকেজ","Standard 15 & 30-day package":"স্ট্যান্ডার্ড ১৫ ও ৩০ দিনের প্যাকেজ",
+      "Basic 30-day package":"বেসিক ৩০ দিনের প্যাকেজ","No active package status":"কোনো সক্রিয় প্যাকেজ নেই",
       "Package activity will appear here after activation.":"অ্যাক্টিভেশনের পর প্যাকেজের তথ্য এখানে দেখা যাবে।",
       "Email not connected yet":"ইমেইল এখনো সংযুক্ত হয়নি","Starter":"শুরুর স্তর",
       "Manage all balances":"সব ব্যালেন্স পরিচালনা করুন","Request weekly salary":"সাপ্তাহিক বেতনের অনুরোধ",
@@ -3269,8 +3310,8 @@
       "Starter, VIP ও Legend package-এর তথ্য এবং activation history.":"Starter, VIP और Legend पैकेज की जानकारी और सक्रियण इतिहास।",
       "Premium seven-day package":"प्रीमियम 7-दिन पैकेज","Platinum seven-day package":"प्लैटिनम 7-दिन पैकेज",
       "Gold seven-day package":"गोल्ड 7-दिन पैकेज","Silver seven-day package":"सिल्वर 7-दिन पैकेज",
-      "Bronze seven-day package":"ब्रॉन्ज़ 7-दिन पैकेज","Standard seven-day package":"स्टैंडर्ड 7-दिन पैकेज",
-      "Basic seven-day package":"बेसिक 7-दिन पैकेज","No active package status":"कोई सक्रिय पैकेज नहीं",
+      "Starter seven-day package":"स्टार्टर 7-दिन पैकेज","Standard 15 & 30-day package":"स्टैंडर्ड 15 और 30-दिन पैकेज",
+      "Basic 30-day package":"बेसिक 30-दिन पैकेज","No active package status":"कोई सक्रिय पैकेज नहीं",
       "Package activity will appear here after activation.":"सक्रियण के बाद पैकेज गतिविधि यहाँ दिखाई देगी।",
       "Email not connected yet":"ईमेल अभी कनेक्ट नहीं है","Starter":"शुरुआती स्तर",
       "Manage all balances":"सभी बैलेंस प्रबंधित करें","Request weekly salary":"साप्ताहिक वेतन अनुरोध",
@@ -3436,7 +3477,7 @@
         panel.innerHTML = '<div class="active-packs-empty">কোনো active pack পাওয়া যায়নি। Server থেকে package কিনে Admin approval হলে এখানে details দেখা যাবে।</div>';
         return;
       }
-      const names = {basic:"Basic",standard:"Standard",bronze:"Bronze",silver:"Silver",gold:"Gold",platinum:"Platinum",premium:"Premium"};
+      const names = {basic:"Basic",standard:"Standard",starter2000:"Starter",bronze:"Bronze",silver:"Silver",gold:"Gold",platinum:"Platinum",premium:"Premium"};
       const dateFmt = value => {
         if (!value) return "—";
         return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",year:"numeric"}).format(new Date(value));
