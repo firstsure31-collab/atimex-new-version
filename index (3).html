@@ -5236,6 +5236,60 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
 <div class="tgpt-quick"><button type="button" onclick="window.atiearnTGPTQuick('নিজের Referral Code কীভাবে কপি করব?')">Referral Guide</button><button type="button" onclick="window.atiearnTGPTQuick('Account কীভাবে active করব?')">Activation</button><button type="button" onclick="window.atiearnTGPTQuick('Daily Quiz কীভাবে খেলব?')">Daily Quiz</button></div>
 <form class="tgpt-compose" onsubmit="window.atiearnTGPTSend(event)"><input id="tgptInput" maxlength="500" placeholder="আপনার প্রশ্ন লিখুন..."><button type="submit">➤</button></form>
 </div></section>
+
+<script>
+(() => {
+ const modal=()=>document.getElementById("atiearnTGPTModal");
+ const norm=v=>String(v||"").toLocaleLowerCase("bn").normalize("NFKC").replace(/[?!.,،؛:(){}\[\]]/g," ").replace(/\s+/g," ").trim();
+ const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ let knowledge=[],loadedAt=0,loading=null;
+ function add(value,who){const box=document.getElementById("tgptMessages");if(!box)return;const d=document.createElement("div");d.className="tgpt-msg "+who;d.textContent=value;box.appendChild(d);box.scrollTop=box.scrollHeight;}
+ async function load(force=false){
+  if(!force&&knowledge.length&&Date.now()-loadedAt<60000)return knowledge;
+  if(loading)return loading;
+  loading=(async()=>{try{const {data,error}=await atiearnSupabase.from("tgpt_knowledge").select("id,category,title,question_variants,keywords,answer,is_published,updated_at").eq("is_published",true).order("updated_at",{ascending:false}).limit(500);if(error)throw error;knowledge=data||[];loadedAt=Date.now();}catch(e){console.warn("TGPT knowledge load:",e.message);}finally{loading=null;}return knowledge;})();
+  return loading;
+ }
+ function findAnswer(question){
+  const q=norm(question);let best=null,bestScore=0;
+  for(const item of knowledge){
+   let score=0;
+   for(const phrase of [item.title,...(item.question_variants||[]),...(item.keywords||[])]){
+    const p=norm(phrase);if(!p)continue;
+    if(q===p)score=Math.max(score,15);
+    else if(q.includes(p)||p.includes(q))score=Math.max(score,9+Math.min(p.length,q.length)/100);
+    else{const words=p.split(" ").filter(w=>w.length>1);const hits=words.filter(w=>q.includes(w)).length;score=Math.max(score,hits/Math.max(words.length,1)*6);}
+   }
+   if(score>bestScore){bestScore=score;best=item;}
+  }
+  return bestScore>=2.1?best:null;
+ }
+ window.atiearnOpenTGPT=async()=>{if(!atiearnUser){showToast("আগে login করুন।");return;}modal()?.classList.add("open");modal()?.setAttribute("aria-hidden","false");await load();setTimeout(()=>document.getElementById("tgptInput")?.focus(),80);};
+ window.atiearnCloseTGPT=()=>{modal()?.classList.remove("open");modal()?.setAttribute("aria-hidden","true");};
+ window.atiearnTGPTQuick=q=>{const input=document.getElementById("tgptInput");if(input)input.value=q;window.atiearnTGPTSend({preventDefault(){}});};
+ window.atiearnTGPTSend=async e=>{e?.preventDefault?.();const input=document.getElementById("tgptInput");const q=(input?.value||"").trim();if(!q)return;if(input)input.value="";add(q,"user");await load();const hit=findAnswer(q);if(hit){add(hit.answer,"bot");return;}add("এই প্রশ্নটির নির্ভুল উত্তর আমার বর্তমান তথ্যভান্ডারে নেই। Profile → Customer Service থেকে সাপোর্টের তথ্য দেখুন। Admin নতুন তথ্য Publish করলে আমি সেটি থেকে উত্তর দিতে পারব।","bot");};
+ window.atiearnAdminLoadTGPT=async()=>{
+  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID)return;
+  const list=document.getElementById("aaTGPTKnowledgeList");if(!list)return;list.innerHTML='<div class="aa-empty">Loading TGPT updates...</div>';
+  try{const {data,error}=await atiearnSupabase.from("tgpt_knowledge").select("id,title,category,is_published,updated_at").order("updated_at",{ascending:false}).limit(150);if(error)throw error;
+   list.innerHTML=(data||[]).map(x=>'<article class="aa-row"><div class="aa-row-main"><div class="aa-row-title">'+esc(x.title)+'</div><div class="aa-row-meta">'+esc(x.category)+' · '+(x.is_published?"PUBLISHED":"DRAFT")+' · '+new Date(x.updated_at).toLocaleString()+'</div></div><button type="button" class="aa-action '+(x.is_published?"warn":"")+'" onclick="window.atiearnAdminToggleTGPT(\''+x.id+'\','+(x.is_published?"false":"true")+')">'+(x.is_published?"UNPUBLISH":"PUBLISH")+'</button></article>').join("")||'<div class="aa-empty">No TGPT updates yet.</div>';
+  }catch(e){list.innerHTML='<div class="aa-empty">TGPT load error: '+esc(e.message)+'</div>';}
+ };
+ window.atiearnAdminSaveTGPT=async e=>{
+  e.preventDefault();if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID){showToast("Admin access denied.");return;}
+  const status=document.getElementById("aaTGPTStatus"),val=id=>document.getElementById(id)?.value||"";
+  try{const payload={category:val("aaTGPTCategory").trim()||"general",title:val("aaTGPTTitle").trim(),question_variants:val("aaTGPTQuestions").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,100),keywords:val("aaTGPTKeywords").split(",").map(x=>x.trim()).filter(Boolean).slice(0,100),answer:val("aaTGPTAnswer").trim(),is_published:!!document.getElementById("aaTGPTPublish")?.checked,created_by:atiearnUser.id,updated_by:atiearnUser.id};
+   const {error}=await atiearnSupabase.from("tgpt_knowledge").insert(payload);if(error)throw error;
+   if(status)status.textContent="TGPT update saved successfully.";document.getElementById("aaTGPTForm")?.reset();await window.atiearnAdminLoadTGPT();knowledge=[];loadedAt=0;
+  }catch(err){if(status)status.textContent="Save failed: "+err.message;}
+ };
+ window.atiearnAdminToggleTGPT=async(id,published)=>{
+  if(!atiearnUser||atiearnUser.id!==ATIEARNBD_ADMIN_UID)return;
+  try{const {error}=await atiearnSupabase.from("tgpt_knowledge").update({is_published:published,updated_by:atiearnUser.id,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;await window.atiearnAdminLoadTGPT();knowledge=[];loadedAt=0;}catch(e){showToast("TGPT update failed: "+e.message);}
+ };
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")window.atiearnCloseTGPT();});
+})();
+</script>
   <aside id="atiearnTelegramJoinPopup" role="dialog" aria-live="polite" aria-label="Telegram channel invitation">
     <h3 class="tg-join-title">আমাদের Telegram চ্যানেলে জয়েন করুন</h3>
     <p class="tg-join-copy">নতুন আপডেট, গুরুত্বপূর্ণ ঘোষণা ও খবর পেতে আমাদের Telegram চ্যানেলে যুক্ত থাকুন।</p>
