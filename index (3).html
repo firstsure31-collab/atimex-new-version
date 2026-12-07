@@ -215,7 +215,7 @@
     #tasksLockedContent .daily-quiz-question, #tasksLockedContent .daily-quiz-options { -webkit-user-select:none; user-select:none; }
 
     .tasks-lock-wrap { position:relative; min-height:150px; margin-top:12px; }
-    .tasks-locked-content { transition:filter .2s ease; }
+    .tasks-locked-content { transition:filter .2s ease; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
     .tasks-lock-wrap.is-locked .tasks-locked-content { filter:blur(3px); opacity:.48; pointer-events:none; user-select:none; }
     .tasks-lock-overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:12px; border:1px solid rgba(190,205,229,.8); border-radius:20px; background:rgba(245,248,253,.72); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
     .tasks-lock-overlay[hidden] { display:none!important; }
