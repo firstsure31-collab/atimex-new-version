@@ -1706,7 +1706,7 @@
       if(modalBody){
         modalBody.innerHTML='<p style="margin:0 0 12px;color:#788394;font-size:12px;line-height:1.6">আপনার প্রয়োজন অনুযায়ী প্যাকেজের মেয়াদ বেছে নিন। মেয়াদ অনুযায়ী মোট package fee স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>'+atiearnPackageDurations(packageKey).map(days=>{
           const plan=atiearnGetPackagePlan(packageKey,days);
-          return '<button type="button" class="gbtn full" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;padding:13px 14px;min-height:58px;text-align:left" onclick="selectServerPackageDuration(\''+packageKey+'\','+days+')"><span><b>'+days+' Days</b><small style="display:block;margin-top:4px;font-size:10px;opacity:.8">দৈনিক গড় fee '+atiearnFormatTaka(plan.dailyAverage)+'</small></span><strong>'+plan.priceLabel+'</strong></button>';
+          return '<button type="button" class="gbtn full" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;padding:13px 14px;min-height:66px;text-align:left" onclick="selectServerPackageDuration(\''+packageKey+'\','+days+')"><span><b>'+days+' Days</b><small style="display:block;margin-top:4px;font-size:10px;opacity:.85">দৈনিক গড় fee '+atiearnFormatTaka(plan.dailyAverage)+'</small><small style="display:block;margin-top:3px;font-size:10px;opacity:.85">কিনতে '+plan.priceLabel+'</small></span><strong style="text-align:right;white-space:nowrap">মোট পাবেন<br>'+plan.totalLabel+'</strong></button>';
         }).join('')+'<p style="margin:10px 0 0;color:#8b929d;font-size:10px;line-height:1.5">দৈ.</p>';
       }
       document.getElementById("actionModal")?.classList.add("show");
