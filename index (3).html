@@ -1695,7 +1695,7 @@
       if(!pack || ![7,15,30].includes(Number(days)))return null;
       const exact=ATIEARN_PACKAGE_DURATION_PLANS[packageKey]?.[Number(days)];
       if(!exact)return null;
-      return {name:pack.name,days:Number(days),price:exact.total,priceLabel:atiearnFormatTaka(exact.total),dailyAverage:exact.daily};
+      return {name:pack.name,days:Number(days),price:pack.price,priceLabel:pack.priceLabel,dailyAverage:exact.daily,total:exact.total,totalLabel:atiearnFormatTaka(exact.total)};
     }
     function openPackageDurationPicker(packageKey){
       const pack=DEMO_SERVER_PACKAGES[packageKey];
