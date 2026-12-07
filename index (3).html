@@ -1310,37 +1310,14 @@
         <p class="page-subtitle">ছোট ছোট learning quiz সম্পন্ন করে সরাসরি Main Balance-এ reward নিন।</p>
         <div class="tasks-lock-wrap" id="tasksLockWrap">
           <div class="tasks-locked-content" id="tasksLockedContent">
-            <article class="card task-card learning-task-card" data-learning-task="learn_privacy">
-              <span class="task-badge"><i class="fa-solid fa-user-shield"></i></span>
-              <div class="task-info"><b>Privacy Basics Quiz</b><small>কোন তথ্যটি অনলাইনে অপরিচিত কাউকে দেওয়া উচিত নয়?</small><span class="reward">REWARD · ৳10</span>
-                <select class="learning-task-answer" id="answer_learn_privacy"><option value="">উত্তর নির্বাচন করুন</option><option value="a">প্রকাশ্য প্রোফাইলের নাম</option><option value="b">পাসওয়ার্ড ও OTP</option><option value="c">সাধারণ পছন্দের বিষয়</option></select>
-                <button class="learning-task-button" type="button" onclick="atiearnClaimLearningTask('learn_privacy')">SUBMIT ANSWER</button>
-                <small class="learning-task-status" id="status_learn_privacy">একবার সম্পন্ন করা যাবে</small>
-              </div>
-            </article>
-            <article class="card task-card learning-task-card" data-learning-task="learn_security">
-              <span class="task-badge"><i class="fa-solid fa-lock"></i></span>
-              <div class="task-info"><b>Account Safety Quiz</b><small>কোনটি account নিরাপদ রাখার ভালো উপায়?</small><span class="reward">REWARD · ৳10</span>
-                <select class="learning-task-answer" id="answer_learn_security"><option value="">উত্তর নির্বাচন করুন</option><option value="a">একই password সব জায়গায় ব্যবহার</option><option value="b">OTP বন্ধুকে জানানো</option><option value="c">শক্তিশালী unique password ও 2-step verification</option></select>
-                <button class="learning-task-button" type="button" onclick="atiearnClaimLearningTask('learn_security')">SUBMIT ANSWER</button>
-                <small class="learning-task-status" id="status_learn_security">একবার সম্পন্ন করা যাবে</small>
-              </div>
-            </article>
-            <article class="card task-card learning-task-card" data-learning-task="learn_wallet">
-              <span class="task-badge"><i class="fa-solid fa-wallet"></i></span>
-              <div class="task-info"><b>Wallet Safety Quiz</b><small>কেউ wallet verify করার নামে OTP চাইলে কী করবে?</small><span class="reward">REWARD · ৳20</span>
-                <select class="learning-task-answer" id="answer_learn_wallet"><option value="">উত্তর নির্বাচন করুন</option><option value="a">OTP কাউকে না দিয়ে official support-এ জানাব</option><option value="b">তাকে OTP পাঠাব</option><option value="c">নিজের password-ও দিয়ে দেব</option></select>
-                <button class="learning-task-button" type="button" onclick="atiearnClaimLearningTask('learn_wallet')">SUBMIT ANSWER</button>
-                <small class="learning-task-status" id="status_learn_wallet">একবার সম্পন্ন করা যাবে</small>
-              </div>
-            </article>
             <article class="card task-card learning-task-card" id="dailyLearningQuizCard">
-              <span class="task-badge"><i class="fa-solid fa-calendar-day"></i></span>
-              <div class="task-info"><b>Daily Question</b><small id="dailyQuizDate">প্রতিদিন নতুন প্রশ্ন</small>
-                <div class="daily-quiz-question" id="dailyQuizQuestion">আজকের প্রশ্ন লোড হচ্ছে...</div>
-                <div id="dailyQuizOptions" class="daily-quiz-options"></div>
-                <button class="learning-task-button" id="dailyQuizSubmit" type="button" onclick="atiearnClaimDailyQuiz()">SUBMIT ANSWER · ৳20</button>
-                <small class="learning-task-status" id="dailyQuizStatus">প্রতিদিন বাংলাদেশ সময় রাত ১২টায় নতুন প্রশ্ন আসবে</small>
+              <span class="task-badge"><i class="fa-solid fa-brain"></i></span>
+              <div class="task-info" style="width:100%">
+                <b>Daily Challenge · 10 MCQ</b>
+                <small id="dailyQuizDate">প্রতিদিন নতুন ১০টি কঠিন প্রশ্ন</small>
+                <div class="daily-quiz-question" id="dailyQuizProgress">আজকের কুইজ লোড হচ্ছে...</div>
+                <div id="dailyQuizQuestions"></div>
+                <small class="learning-task-status" id="dailyQuizStatus">প্রতিটি সঠিক উত্তরে ৳২ · দৈনিক সর্বোচ্চ ৳২০</small>
               </div>
             </article>
           </div>
@@ -3767,71 +3744,66 @@
       });
     }
 
+    function atiearnEscapeQuizText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[ch]));
+    }
+
     async function atiearnLoadDailyQuiz() {
       if(!atiearnUser || !atiearnProfile || atiearnProfile.is_active !== true || atiearnDailyQuizLoading) return;
       atiearnDailyQuizLoading=true;
-      const question=document.getElementById("dailyQuizQuestion");
-      if(question) question.textContent="আজকের প্রশ্ন লোড হচ্ছে...";
+      const host=document.getElementById("dailyQuizQuestions");
+      if(host) host.innerHTML='<small class="learning-task-status">আজকের ১০টি প্রশ্ন লোড হচ্ছে...</small>';
       try {
         const {data,error}=await atiearnSupabase.rpc("get_daily_learning_quiz");
         if(error) throw error;
         atiearnDailyQuiz=data;
         const date=document.getElementById("dailyQuizDate");
-        const q=document.getElementById("dailyQuizQuestion");
-        const options=document.getElementById("dailyQuizOptions");
-        const button=document.getElementById("dailyQuizSubmit");
+        const progress=document.getElementById("dailyQuizProgress");
         const status=document.getElementById("dailyQuizStatus");
-        if(date) date.textContent="তারিখ: "+data.quiz_date+" · প্রতিদিন নতুন প্রশ্ন";
-        if(q) q.textContent=data.question;
-        if(options) options.innerHTML=(data.options||[]).map((option,index)=>
-          '<label class="daily-quiz-option"><input type="radio" name="dailyQuizAnswer" value="'+(index+1)+'"><span>'+String.fromCharCode(65+index)+'. '+String(option).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]))+'</span></label>'
-        ).join("");
-        if(button){button.disabled=Boolean(data.completed);button.textContent=data.completed?"TODAY COMPLETED":"SUBMIT ANSWER · ৳20";}
-        if(status) status.textContent=data.completed?"আজকের reward Main Balance-এ যোগ হয়েছে।":"সঠিক উত্তর দিলে ৳২০ Main Balance-এ যোগ হবে।";
+        if(date) date.textContent="তারিখ: "+data.quiz_date+" · প্রতিদিন বাংলাদেশ সময় রাত ১২টায় রিফ্রেশ";
+        if(progress) progress.textContent="সম্পন্ন: "+Number(data.completed_count||0)+" / 10 · বাকি reward: ৳"+((10-Number(data.completed_count||0))*2);
+        if(status) status.textContent="প্রতিটি সঠিক উত্তরে ৳২ · দৈনিক সর্বোচ্চ ৳২০";
+        if(host) host.innerHTML=(data.questions||[]).map((item,index)=>{
+          const id=Number(item.question_id);
+          const safeQuestion=atiearnEscapeQuizText(item.question);
+          const safeTopic=atiearnEscapeQuizText(item.topic||"General");
+          const opts=(item.options||[]).map((option,optIndex)=>
+            '<label class="daily-quiz-option"><input type="radio" name="dailyQuizAnswer_'+id+'" value="'+(optIndex+1)+'" '+(item.completed?'disabled':'')+'><span>'+String.fromCharCode(65+optIndex)+'. '+atiearnEscapeQuizText(option)+'</span></label>'
+          ).join("");
+          return '<section class="card task-card learning-task-card" style="margin-top:10px;padding:13px"><div class="task-info" style="width:100%"><b>প্রশ্ন '+(index+1)+' · '+safeTopic+'</b><small>সঠিক উত্তরের পুরস্কার ৳২</small><div class="daily-quiz-question">'+safeQuestion+'</div><div class="daily-quiz-options">'+opts+'</div><button class="learning-task-button" type="button" id="dailyQuizSubmit_'+id+'" onclick="atiearnClaimDailyQuiz('+id+')" '+(item.completed?'disabled':'')+'>'+(item.completed?'COMPLETED · ৳২':'SUBMIT ANSWER · ৳২')+'</button><small class="learning-task-status" id="dailyQuizStatus_'+id+'">'+(item.completed?'এই প্রশ্নের reward Main Balance-এ যোগ হয়েছে।':'একটি উত্তর নির্বাচন করে Submit করুন।')+'</small></div></section>';
+        }).join("");
       } catch(error) {
-        if(question) question.textContent=String(error?.message||"আজকের প্রশ্ন লোড করা যায়নি।");
+        if(host) host.innerHTML='<small class="learning-task-status">'+atiearnEscapeQuizText(error?.message||"আজকের প্রশ্ন লোড করা যায়নি।")+'</small>';
       } finally { atiearnDailyQuizLoading=false; }
     }
 
-    async function atiearnClaimDailyQuiz() {
+    async function atiearnClaimDailyQuiz(questionId) {
       if(!atiearnRequireLogin()) return;
       if(!atiearnProfile || atiearnProfile.is_active!==true){showToast("Account active হলে Task unlock হবে।");return;}
       if(!atiearnDailyQuiz){await atiearnLoadDailyQuiz();if(!atiearnDailyQuiz)return;}
-      const selected=document.querySelector('input[name="dailyQuizAnswer"]:checked');
-      const button=document.getElementById("dailyQuizSubmit");
-      const status=document.getElementById("dailyQuizStatus");
-      if(!selected){showToast("আগে একটি উত্তর নির্বাচন করুন।");return;}
+      const selected=document.querySelector('input[name="dailyQuizAnswer_'+Number(questionId)+'"]:checked');
+      const button=document.getElementById("dailyQuizSubmit_"+Number(questionId));
+      const status=document.getElementById("dailyQuizStatus_"+Number(questionId));
+      if(!selected){showToast("আগে এই প্রশ্নের একটি উত্তর নির্বাচন করুন।");return;}
       if(button){button.disabled=true;button.textContent="CHECKING...";}
       try {
-        const {data,error}=await atiearnSupabase.rpc("claim_daily_learning_quiz",{p_answer:Number(selected.value)});
+        const {data,error}=await atiearnSupabase.rpc("claim_daily_learning_quiz",{
+          p_question_id:Number(questionId),
+          p_answer:Number(selected.value)
+        });
         if(error)throw error;
-        atiearnDailyQuiz.completed=true;
-        atiearnBalance=Number(data.balance ?? (atiearnBalance+20));
+        atiearnBalance=Number(data.balance ?? (atiearnBalance+2));
         if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
         atiearnRenderDashboard();
-        if(button)button.textContent="TODAY COMPLETED";
-        if(status)status.textContent="আজকের reward Main Balance-এ যোগ হয়েছে।";
-        showToast("সঠিক উত্তর! ৳20 Main Balance-এ যোগ হয়েছে।");
+        showToast("সঠিক উত্তর! ৳২ Main Balance-এ যোগ হয়েছে।");
+        await atiearnLoadDailyQuiz();
       } catch(error) {
-        if(button){button.disabled=false;button.textContent="SUBMIT ANSWER · ৳20";}
+        if(button){button.disabled=false;button.textContent="SUBMIT ANSWER · ৳২";}
         if(status)status.textContent=String(error?.message||"উত্তর যাচাই করা যায়নি।");
-        showToast(String(error?.message||"আজকের quiz complete হয়নি।"));
+        showToast(String(error?.message||"Quiz complete হয়নি।"));
       }
-    }
-
-    async function completeDemoTask(id) {
-      if(!atiearnRequireLogin()) return;
-      if(id==="daily") return recordDemoCheckin();
-      try {
-        const {data,error}=await atiearnSupabase.rpc("complete_activity_task",{p_task_code:id});
-        if(error)throw error;
-        atiearnCompleted.push(id);
-        atiearnPoints+=Number(data.points||0);
-        atiearnBalance=Number(data.balance ?? (atiearnBalance+Number(data.amount_bdt||data.points||0)));
-        if(atiearnProfile)atiearnProfile.balance=atiearnBalance;
-        atiearnRenderDashboard();
-        showToast("Task complete · +"+data.amount_bdt+" BDT added to main balance.");
-      } catch(error) { showToast(error.message||"Task save হয়নি।"); }
     }
 
     async function recordDemoCheckin() {
