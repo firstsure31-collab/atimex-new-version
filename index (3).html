@@ -1597,7 +1597,7 @@
           <span class="auth-secure"><i class="fa-solid fa-circle"></i> CREATE YOUR ACCOUNT</span>
           <h1>JOIN THE ATIEARNBD<br>COMMUNITY</h1>
           <p class="auth-intro">Create your member account and begin your ATIEARNBD journey.</p>
-          <form class="auth-form" onsubmit="submitRegisterPreview(event)">
+          <form class="auth-form" onsubmit="atiearnSubmitRegister(event)">
             <label for="regName">FULL NAME</label>
             <div class="auth-input-wrap"><i class="fa-regular fa-user"></i><input id="regName" name="name" autocomplete="name" placeholder="Enter your full name" required></div>
             <label for="regEmail">EMAIL ADDRESS</label>
@@ -1616,7 +1616,7 @@
           <span class="auth-secure"><i class="fa-solid fa-circle"></i> MEMBER SIGN IN</span>
           <h1>WELCOME<br>BACK</h1>
           <p class="auth-intro">Log in to continue to your ATIEARNBD account.</p>
-          <form class="auth-form" onsubmit="submitLoginPreview(event)">
+          <form class="auth-form" onsubmit="atiearnSubmitLogin(event)">
             <label for="loginEmail">EMAIL ADDRESS</label>
             <div class="auth-input-wrap"><i class="fa-regular fa-envelope"></i><input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="Enter your email" required></div>
             <label for="loginPassword">PASSWORD</label>
@@ -1626,7 +1626,7 @@
           <p class="auth-status-note" id="authStatusNote" role="status" aria-live="polite" hidden></p>
           <button class="auth-resend" id="authResendBtn" type="button" onclick="atiearnResendSignupEmail()" hidden>RESEND CONFIRMATION EMAIL</button>
           <div class="auth-or"><span></span> OR <span></span></div>
-          <button class="auth-google" type="button" onclick="googlePreview()"><i class="fa-brands fa-google"></i> Continue with Google</button>
+          <button class="auth-google" type="button" onclick="atiearnGoogleSignIn()"><i class="fa-brands fa-google"></i> Continue with Google</button>
           <p class="auth-login-line">New to ATIEARNBD? <button type="button" onclick="switchAuthMode('register')">Create an account</button></p>
         </section>
 
@@ -2237,29 +2237,6 @@
       const icon = button?.querySelector('i');
       if (icon) icon.className = reveal ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
     }
-    function submitRegisterPreview(event) {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const password = form.querySelector('#regPassword')?.value || '';
-      const confirm = form.querySelector('#regConfirm')?.value || '';
-      const mobile = form.querySelector('#regMobile')?.value || '';
-      if (password !== confirm) {
-        showToast('Password এবং Confirm Password মিলছে না।');
-        return;
-      }
-      if (!/^01[3-9][0-9]{8}$/.test(mobile)) {
-        showToast('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।');
-        return;
-      }
-      showToast('Registration is not connected yet. Account creation is unavailable.');
-    }
-    function submitLoginPreview(event) {
-      event.preventDefault();
-      showToast('Login is not connected yet.');
-    }
-    function googlePreview() {
-      showToast('Google sign-in is not connected yet.');
-    }
     function prepareATIEARNBDGlassShatter(splash) {
       const word = splash?.querySelector('.splash-word');
       if (!splash || !word) return null;
@@ -2854,7 +2831,7 @@
       atiearnUpdateScrollLock();
     }
 
-    async function submitRegisterPreview(event) {
+    async function atiearnSubmitRegister(event) {
       event.preventDefault();
       const form = event.currentTarget;
       const fullName = (form.querySelector("#regName")?.value || "").trim();
@@ -2952,7 +2929,7 @@
       }
     }
 
-    async function submitLoginPreview(event) {
+    async function atiearnSubmitLogin(event) {
       event.preventDefault();
       const form = event.currentTarget;
       const email = (form.querySelector("#loginEmail")?.value || "").trim().toLowerCase();
@@ -3031,7 +3008,7 @@
       }
     }
 
-    async function googlePreview() {
+    async function atiearnGoogleSignIn() {
       const buttons = [...document.querySelectorAll(".auth-google")];
       buttons.forEach(button => { button.disabled = true; button.dataset.originalHtml = button.innerHTML; button.textContent = "CONNECTING TO GOOGLE..."; });
       atiearnSetAuthNotice("", "info");
