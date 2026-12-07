@@ -5264,7 +5264,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.ge
   }
   return bestScore>=2.1?best:null;
  }
- window.atiearnOpenTGPT=async()=>{if(!atiearnUser){showToast("আগে login করুন।");return;}modal()?.classList.add("open");modal()?.setAttribute("aria-hidden","false");await load();setTimeout(()=>document.getElementById("tgptInput")?.focus(),80);};
+ window.atiearnOpenTGPT=async()=>{modal()?.classList.add("open");modal()?.setAttribute("aria-hidden","false");await load();setTimeout(()=>document.getElementById("tgptInput")?.focus(),80);};
  window.atiearnCloseTGPT=()=>{modal()?.classList.remove("open");modal()?.setAttribute("aria-hidden","true");};
  window.atiearnTGPTQuick=q=>{const input=document.getElementById("tgptInput");if(input)input.value=q;window.atiearnTGPTSend({preventDefault(){}});};
  window.atiearnTGPTSend=async e=>{e?.preventDefault?.();const input=document.getElementById("tgptInput");const q=(input?.value||"").trim();if(!q)return;if(input)input.value="";add(q,"user");await load();const hit=findAnswer(q);if(hit){add(hit.answer,"bot");return;}add("এই প্রশ্নটির নির্ভুল উত্তর আমার বর্তমান তথ্যভান্ডারে নেই। Profile → Customer Service থেকে সাপোর্টের তথ্য দেখুন। Admin নতুন তথ্য Publish করলে আমি সেটি থেকে উত্তর দিতে পারব।","bot");};
