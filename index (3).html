@@ -660,7 +660,15 @@
     .home-activation-price { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; border:1px solid rgba(235,242,255,.22); border-radius:14px; background:rgba(255,255,255,.10); }
     .home-activation-price small { display:block; color:rgba(239,245,255,.72); font-size:7px; font-weight:900; letter-spacing:.8px; }
     .home-activation-price strong { display:block; margin-top:2px; color:#fff; font:900 26px 'Plus Jakarta Sans',sans-serif; }
-    .home-activation-price > span { color:rgba(239,245,255,.75); font-size:8px; text-align:right; }
+    .home-activation-price > span { color:rgba(239,245,255,.75); font-size:8px; text-align:right; } 
+    .home-activation-price.activation-sale-visual { padding:12px 13px; border-color:rgba(255,255,255,.3); background:linear-gradient(110deg,rgba(255,255,255,.16),rgba(255,255,255,.07)); }
+    .activation-sale-prices { display:flex; align-items:baseline; gap:9px; margin-top:2px; }
+    .activation-sale-prices del { color:rgba(255,255,255,.68); font-size:14px; font-weight:800; }
+    .activation-sale-prices strong { margin:0; color:#fff; font-size:30px; text-shadow:0 2px 12px rgba(255,255,255,.2); }
+    .activation-sale-caption { display:block; margin-top:1px; color:rgba(239,245,255,.8); font-size:8px; }
+    .activation-discount-badge { min-width:69px; min-height:59px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:7px; border:1px solid rgba(255,255,255,.45); border-radius:14px; color:#163f8c; background:linear-gradient(145deg,#fff4b7,#ffd65b); box-shadow:0 6px 18px rgba(0,0,0,.14); font:900 17px 'Plus Jakarta Sans',sans-serif; transform:rotate(3deg); }
+    .activation-discount-badge i { font-size:10px; }
+    .activation-discount-badge small { color:#78520b; font:900 7px 'DM Sans',sans-serif; letter-spacing:.7px; }
     .home-activation-status { padding:9px 11px; border:1px solid rgba(255,224,174,.28); border-radius:11px; color:#fff0cf; background:rgba(255,207,120,.12); font-size:9px; line-height:1.55; }
     .home-activation-button { width:100%; min-height:44px; border:0; border-radius:13px; color:#a52b38; background:#fff; box-shadow:0 8px 20px rgba(0,0,0,.14); font:900 10px 'DM Sans',sans-serif; cursor:pointer; }
     .home-activation-button:disabled { opacity:.75; cursor:default; }
@@ -1195,9 +1203,13 @@
             </div>
             <h2 class="home-activation-title">Account Activation Required</h2>
             <p class="home-activation-copy">আপনি app-এর অন্য section ঘুরে দেখতে পারবেন। Account active করতে একবার ৳100 activation payment request submit করুন। Admin যাচাই করে approve করলে account active হবে।</p>
-            <div class="home-activation-price">
-              <div><small>ONE-TIME ACTIVATION FEE</small><strong>৳100</strong></div>
-              <span>Admin approval required</span>
+            <div class="home-activation-price activation-sale-visual">
+              <div class="activation-sale-left">
+                <small>ONE-TIME ACTIVATION FEE</small>
+                <div class="activation-sale-prices"><del>৳200</del><strong>৳100</strong></div>
+                <span class="activation-sale-caption">এখনই অ্যাকাউন্ট অ্যাক্টিভ করুন</span>
+              </div>
+              <span class="activation-discount-badge"><i class="fa-solid fa-tag"></i> 50%<small>DISCOUNT</small></span>
             </div>
             <div class="home-activation-status" id="homeActivationStatus">৳100 পাঠিয়ে payment details submit করুন।</div>
             <button type="button" class="home-activation-button" id="homeActivationButton" onclick="atiearnOpenActivationPayment()"><i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100</button>
