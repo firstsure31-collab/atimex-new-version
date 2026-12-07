@@ -196,6 +196,16 @@
     .task-info small { font-size: 8px; color: #9399a1; display: block; margin-top: 4px; }
     .reward { color: #144096; font: 900 11px 'Plus Jakarta Sans',sans-serif; margin-top: 5px; display: block; }
     .task-state { display: block; margin-top: 5px; color: #a1a5aa; font-size: 8px; font-weight: 800; }
+    .tasks-lock-wrap { position:relative; min-height:150px; margin-top:12px; }
+    .tasks-locked-content { transition:filter .2s ease; }
+    .tasks-lock-wrap.is-locked .tasks-locked-content { filter:blur(3px); opacity:.48; pointer-events:none; user-select:none; }
+    .tasks-lock-overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:12px; border:1px solid rgba(190,205,229,.8); border-radius:20px; background:rgba(245,248,253,.72); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
+    .tasks-lock-overlay[hidden] { display:none!important; }
+    .tasks-lock-card { width:min(100%,300px); padding:19px 16px; border:1px solid #dce5f3; border-radius:18px; background:#fff; box-shadow:0 12px 35px rgba(20,48,95,.13); text-align:center; }
+    .tasks-lock-icon { width:43px; height:43px; display:grid; place-items:center; margin:0 auto 9px; border-radius:14px; color:#1749a8; background:#eaf1ff; font-size:17px; }
+    .tasks-lock-card > b { display:block; color:#1b2d4c; font:900 14px 'Plus Jakarta Sans',sans-serif; }
+    .tasks-lock-card p { margin:7px 0 12px; color:#78869a; font-size:9px; line-height:1.6; }
+    .tasks-lock-card button { width:100%; min-height:39px; border:0; border-radius:11px; color:#fff; background:linear-gradient(110deg,#123c98,#2464cf); font:900 9px 'DM Sans',sans-serif; cursor:pointer; }
 
     /* SERVER */
     .server-hero { padding: 19px; margin-top: 17px; background: linear-gradient(130deg,#eaf0f9,#ffffff 75%); position: relative; overflow: hidden; }
@@ -1287,7 +1297,19 @@
         <div class="eyebrow">MEMBER ACTIVITY</div>
         <h1 class="page-title">Tasks</h1>
         <p class="page-subtitle">New activities will appear here when available.</p>
-        <div class="card server-empty"><span><i class="fa-solid fa-list-check"></i></span><b>Coming soon</b><small>Use Daily Check from the Home tab to record attendance.</small></div>
+        <div class="tasks-lock-wrap" id="tasksLockWrap">
+          <div class="tasks-locked-content" id="tasksLockedContent">
+            <div class="card server-empty"><span><i class="fa-solid fa-list-check"></i></span><b>Coming soon</b><small>Use Daily Check from the Home tab to record attendance.</small></div>
+          </div>
+          <div class="tasks-lock-overlay" id="tasksLockOverlay" hidden>
+            <div class="tasks-lock-card">
+              <span class="tasks-lock-icon"><i class="fa-solid fa-lock"></i></span>
+              <b>Tasks Locked</b>
+              <p>আপনার account এখনো active নয়। Account activation approve হলে সব task unlock হবে।</p>
+              <button type="button" onclick="atiearnOpenActivationPayment()"><i class="fa-solid fa-shield-halved"></i> ACTIVATE ACCOUNT · ৳100</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- SERVER HUB -->
@@ -1769,6 +1791,11 @@
       const referralSubtitle=document.getElementById("referralProgramSubtitle");
       if(referralBadge)referralBadge.hidden=active;
       if(referralSubtitle)referralSubtitle.textContent=active?"৳50 per verified Active Referral · Code & wallet":"Unlock after account activation";
+      const taskWrap=document.getElementById("tasksLockWrap");
+      const taskOverlay=document.getElementById("tasksLockOverlay");
+      const tasksLocked=Boolean(atiearnUser && atiearnProfile && !active);
+      if(taskWrap)taskWrap.classList.toggle("is-locked",tasksLocked);
+      if(taskOverlay)taskOverlay.hidden=!tasksLocked;
       atiearnUpdateScrollLock();
     }
     function atiearnOpenActivationPayment(){
