@@ -1644,6 +1644,11 @@
             <input class="payment-field" id="vipPackReferralCode" type="text" maxlength="10" placeholder="Enter VIP Pack Referral Code" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
             <small style="display:block;margin-top:5px;color:#758195;font-size:9px">ঐচ্ছিক। Code দিলে এটি শুধু referral attribution হিসেবে package request-এ সংরক্ষিত হবে।</small>
           </div>
+          <div id="activationVipReferralWrap" hidden style="margin-top:12px">
+            <label class="payment-field-label" for="activationVipReferralCode">VIP REFERRAL CODE (OPTIONAL · SEPARATE FROM NORMAL REFERRAL)</label>
+            <input class="payment-field" id="activationVipReferralCode" type="text" maxlength="10" placeholder="Enter VIP Referral Code" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+            <small style="display:block;margin-top:5px;color:#758195;font-size:9px">Admin activation approve করলে referrer-এর VIP Pack Code unlock হবে।</small>
+          </div>
           <div id="activationReferralWrap" hidden>
             <div style="display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:11px 12px;border:1px solid rgba(34,197,94,.35);border-radius:12px;background:linear-gradient(110deg,rgba(34,197,94,.13),rgba(59,130,246,.09));box-shadow:0 4px 16px rgba(34,197,94,.08)">
               <span style="font-size:22px;line-height:1">🎁</span>
@@ -2102,6 +2107,10 @@
       paymentContext={type,packageKey,packageDays:(type==="package"||type==="referral_vip")?Number(packageDays||7):null,method:null,step:"chooser"};
       const vipPackWrap=document.getElementById("vipPackReferralWrap");
       if(vipPackWrap)vipPackWrap.hidden=type!=="package";
+      const vipReferralWrap=document.getElementById("activationVipReferralWrap");
+      if(vipReferralWrap)vipReferralWrap.hidden=type!=="activation";
+      const vipReferralInput=document.getElementById("activationVipReferralCode");
+      if(vipReferralInput && type!=="activation")vipReferralInput.value="";
       const vipPackInput=document.getElementById("vipPackReferralCode");
       if(vipPackInput && type!=="package")vipPackInput.value="";
       // Ensure the payment overlay is never hidden behind the account-access screen.
@@ -2224,6 +2233,10 @@
       const referralInput=document.getElementById("activationReferralCode");
       if(referralWrap)referralWrap.hidden=paymentContext.type!=="activation";
       if(referralInput)referralInput.value="";
+      const vipReferralWrap=document.getElementById("activationVipReferralWrap");
+      const vipReferralInput=document.getElementById("activationVipReferralCode");
+      if(vipReferralWrap)vipReferralWrap.hidden=paymentContext.type!=="activation";
+      if(vipReferralInput)vipReferralInput.value="";
       document.getElementById("paymentBackBtn").innerHTML='<i class="fa-solid fa-arrow-left"></i>';
     }
     async function copyPaymentNumber(){
@@ -2261,6 +2274,7 @@
       const trx=(document.getElementById("demoTrxId").value||"").trim().toUpperCase();
       const submittedType=paymentContext.type;
       const referralCode=submittedType==="activation"?(document.getElementById("activationReferralCode")?.value||"").trim().toUpperCase():"";
+      const vipReferralCode=submittedType==="activation"?(document.getElementById("activationVipReferralCode")?.value||"").trim().toUpperCase():"";
       const vipPackReferralCode=submittedType==="package"?(document.getElementById("vipPackReferralCode")?.value||"").trim().toUpperCase():"";
       if(!/^01[3-9][0-9]{8}$/.test(sender)){showToast("Sender number হিসেবে ১১ ডিজিট লিখুন।");return;}
       if(!/^[A-Z0-9]{6,20}$/.test(trx)){showToast("একটি valid TrxID লিখুন।");return;}
@@ -2269,6 +2283,12 @@
         const {data:referralCheck,error:referralError}=await atiearnSupabase.rpc("lookup_referral_code",{p_code:referralCode});
         if(referralError) {showToast(referralError.message||"Referral code যাচাই করা যায়নি।");return;}
         if(!referralCheck?.valid){showToast(referralCheck?.message||"Referral code valid নয়।");return;}
+      }
+      if(vipReferralCode){
+        if(!/^VR[A-Z0-9]{8}$/.test(vipReferralCode)){showToast("VIP Referral Code format সঠিক নয়।");return;}
+        const {data:vipReferralCheck,error:vipReferralError}=await atiearnSupabase.rpc("lookup_vip_referral_code",{p_code:vipReferralCode});
+        if(vipReferralError){showToast(vipReferralError.message||"VIP Referral Code যাচাই করা যায়নি।");return;}
+        if(!vipReferralCheck?.valid){showToast(vipReferralCheck?.message||"VIP Referral Code valid নয়।");return;}
       }
       if(vipPackReferralCode){
         if(!/^VP[A-Z0-9]{8}$/.test(vipPackReferralCode)){showToast("VIP Pack Referral Code format সঠিক নয়।");return;}
@@ -2286,6 +2306,7 @@
         trx_id:trx,
         status:"pending",
         ...(submittedType==="package"?{package_key:paymentContext.packageKey,package_days:paymentContext.packageDays,...(vipPackReferralCode?{vip_pack_referral_code:vipPackReferralCode}:{})}:{}),
+        ...(submittedType==="activation" && vipReferralCode?{vip_referral_code:vipReferralCode}:{}),
         ...(submittedType==="referral_vip"?{package_days:paymentContext.packageDays,vip_referral_pack:paymentContext.packageKey,vip_per_refer_rate:atiearnReferralVipPlan(paymentContext.packageKey,paymentContext.packageDays).rate}:{}),
         ...(referralCode?{referral_code:referralCode}:{})
       };
@@ -2482,11 +2503,11 @@
           '<div class="fs-vip-wrap">'+
             '<div class="fs-vip-gold"><b>✦ VIP REFERRAL ✦</b><small>Verified account activation tracking</small></div>'+
             '<div class="profile-popup-card"><strong>কীভাবে রেফারেল গণনা হবে</strong><small>আপনার VIP Referral Code দিয়ে নতুন সদস্য অ্যাকাউন্ট অ্যাক্টিভেশনের সময় কোড দিলে এবং Admin activation approve করলে ১টি verified referral হিসেবে গণনা হবে। একই সদস্য একবারই গণনা হবে।</small></div>'+
-            '<div class="fs-vip-rules"><strong style="display:block;color:#fca5a5;font-size:12px;margin-bottom:7px">VIP REFERRAL RULES</strong>'+
-              '<div style="font-size:11px;line-height:1.75;color:#fee2e2">১. সদস্যকে আপনার VIP Referral Code দিতে হবে।<br>২. সদস্যের Account Activation Admin approve করলে count বাড়বে।<br>৩. VIP Pack Referral Code unlock হবে আপনার প্রথম verified referral-এর পর।<br>৪. প্যাকেজ কেনা বাধ্যতামূলক নয়; Pack Code শুধু ঐচ্ছিক attribution হিসেবে package request-এ দেওয়া যাবে।<br>৫. একই account, duplicate বা নিজের code দিয়ে referral গণনা হবে না।</div>'+
+            '<div class="fs-vip-rules"><strong style="display:block;color:#fca5a5;font-size:12px;margin-bottom:7px">VIP MISSION RULES</strong>'+
+              '<div style="font-size:11px;line-height:1.75;color:#fee2e2">১. প্রথমে আপনার VIP Referral Code অন্য সদস্যের activation request-এ দিতে হবে।<br>২. Admin activation approve করলে VIP Pack Referral Code unlock হবে।<br>৩. অন্য একজন সদস্য package request-এ Pack Code দিলে এবং Admin approve করলে ১টি mission complete হবে।<br>৪. Mission complete হলে Pack Code lock হবে, VIP Referral Code পরের cycle-এর জন্য unlock হবে।<br>৫. এভাবে সর্বোচ্চ ২০টি mission track হবে। কোনো payout বা আয় নিশ্চিত নয়।</div>'+
             '</div>'+
             '<div class="fs-vip-code"><div style="min-width:0"><small>YOUR VIP REFERRAL CODE</small><strong>'+atiearnEscapeHtml(vipCode||"Not available")+'</strong></div><button class="fs-vip-copy" type="button" onclick="atiearnCopyVipCode(\''+atiearnEscapeHtml(vipCode)+'\')">COPY</button></div>'+
-            '<div class="fs-vip-code"><div style="min-width:0"><small>VIP PACK REFERRAL CODE</small>'+(packUnlocked?'<strong>'+atiearnEscapeHtml(packCode)+'</strong>':'<span class="fs-vip-lock"><i class="fa-solid fa-lock"></i> প্রথম verified referral হলে unlock হবে</span>')+'</div>'+(packUnlocked?'<button class="fs-vip-copy" type="button" onclick="atiearnCopyVipCode(\''+atiearnEscapeHtml(packCode)+'\')">COPY</button>':'')+'</div>'+
+            '<div class="fs-vip-code"><div style="min-width:0"><small>VIP PACK REFERRAL CODE</small>'+(packUnlocked?'<strong>'+atiearnEscapeHtml(packCode)+'</strong>':'<span class="fs-vip-lock"><i class="fa-solid fa-lock"></i> VIP activation approve হলে unlock হবে</span>')+'</div>'+(packUnlocked?'<button class="fs-vip-copy" type="button" onclick="atiearnCopyVipCode(\''+atiearnEscapeHtml(packCode)+'\')">COPY</button>':'')+'</div>'+
             '<div class="profile-popup-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>VIP Referral Progress</strong><b style="color:#6ee7b7;font-size:15px">'+count+'/20</b></div><div class="fs-vip-grid" style="margin-top:12px">'+slots+'</div><small style="display:block;margin-top:10px">২০টি verified activation হলে Support Review-এর জন্য যোগাযোগ করতে পারবেন। কোনো নির্দিষ্ট বেতন বা ৳২৩,০০০ পেমেন্ট নিশ্চিত/গ্যারান্টিযুক্ত নয়; সিদ্ধান্ত প্রযোজ্য লিখিত নীতিমালা ও যাচাইয়ের ওপর নির্ভর করবে।</small></div>'+
             '<div class="popup-note"><i class="fa-solid fa-circle-info"></i> VIP Pack Referral Code package purchase-এর সময় দিলে সেটি শুধু referral attribution হিসেবে সংরক্ষিত হবে; package কেনার কারণে অতিরিক্ত referral count বা নিশ্চিত পুরস্কার তৈরি হবে না।</div>'+
           '</div>';
