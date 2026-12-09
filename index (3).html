@@ -1639,6 +1639,11 @@
           <input class="payment-field" id="demoSenderNumber" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="off">
           <label class="payment-field-label" for="demoTrxId">TRANSACTION ID</label>
           <input class="payment-field" id="demoTrxId" type="text" maxlength="20" placeholder="Enter transaction ID" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+          <div id="vipPackReferralWrap" hidden style="margin-top:12px">
+            <label class="payment-field-label" for="vipPackReferralCode">VIP PACK REFERRAL CODE (OPTIONAL)</label>
+            <input class="payment-field" id="vipPackReferralCode" type="text" maxlength="10" placeholder="Enter VIP Pack Referral Code" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+            <small style="display:block;margin-top:5px;color:#758195;font-size:9px">ঐচ্ছিক। Code দিলে এটি শুধু referral attribution হিসেবে package request-এ সংরক্ষিত হবে।</small>
+          </div>
           <div id="activationReferralWrap" hidden>
             <div style="display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:11px 12px;border:1px solid rgba(34,197,94,.35);border-radius:12px;background:linear-gradient(110deg,rgba(34,197,94,.13),rgba(59,130,246,.09));box-shadow:0 4px 16px rgba(34,197,94,.08)">
               <span style="font-size:22px;line-height:1">🎁</span>
@@ -2095,6 +2100,10 @@
 
     function openPaymentMethodsUI(type="deposit",packageKey=null,method=null,packageDays=null){
       paymentContext={type,packageKey,packageDays:(type==="package"||type==="referral_vip")?Number(packageDays||7):null,method:null,step:"chooser"};
+      const vipPackWrap=document.getElementById("vipPackReferralWrap");
+      if(vipPackWrap)vipPackWrap.hidden=type!=="package";
+      const vipPackInput=document.getElementById("vipPackReferralCode");
+      if(vipPackInput && type!=="package")vipPackInput.value="";
       // Ensure the payment overlay is never hidden behind the account-access screen.
       const authScreen=document.getElementById("registerPreview");
       if(authScreen)authScreen.classList.remove("show");
@@ -2252,6 +2261,7 @@
       const trx=(document.getElementById("demoTrxId").value||"").trim().toUpperCase();
       const submittedType=paymentContext.type;
       const referralCode=submittedType==="activation"?(document.getElementById("activationReferralCode")?.value||"").trim().toUpperCase():"";
+      const vipPackReferralCode=submittedType==="package"?(document.getElementById("vipPackReferralCode")?.value||"").trim().toUpperCase():"";
       if(!/^01[3-9][0-9]{8}$/.test(sender)){showToast("Sender number হিসেবে ১১ ডিজিট লিখুন।");return;}
       if(!/^[A-Z0-9]{6,20}$/.test(trx)){showToast("একটি valid TrxID লিখুন।");return;}
       if(referralCode){
@@ -2259,6 +2269,12 @@
         const {data:referralCheck,error:referralError}=await atiearnSupabase.rpc("lookup_referral_code",{p_code:referralCode});
         if(referralError) {showToast(referralError.message||"Referral code যাচাই করা যায়নি।");return;}
         if(!referralCheck?.valid){showToast(referralCheck?.message||"Referral code valid নয়।");return;}
+      }
+      if(vipPackReferralCode){
+        if(!/^VP[A-Z0-9]{8}$/.test(vipPackReferralCode)){showToast("VIP Pack Referral Code format সঠিক নয়।");return;}
+        const {data:vipPackCheck,error:vipPackError}=await atiearnSupabase.rpc("lookup_vip_pack_referral_code",{p_code:vipPackReferralCode});
+        if(vipPackError){showToast(vipPackError.message||"VIP Pack Referral Code যাচাই করা যায়নি।");return;}
+        if(!vipPackCheck?.valid){showToast(vipPackCheck?.message||"VIP Pack Referral Code valid নয়।");return;}
       }
       const requestType=submittedType==="package"?"package":submittedType==="activation"?"activation":submittedType==="referral_vip"?"referral_vip":"deposit";
       const row={
@@ -2269,7 +2285,7 @@
         sender_number:sender,
         trx_id:trx,
         status:"pending",
-        ...(submittedType==="package"?{package_key:paymentContext.packageKey,package_days:paymentContext.packageDays}:{}),
+        ...(submittedType==="package"?{package_key:paymentContext.packageKey,package_days:paymentContext.packageDays,...(vipPackReferralCode?{vip_pack_referral_code:vipPackReferralCode}:{})}:{}),
         ...(submittedType==="referral_vip"?{package_days:paymentContext.packageDays,vip_referral_pack:paymentContext.packageKey,vip_per_refer_rate:atiearnReferralVipPlan(paymentContext.packageKey,paymentContext.packageDays).rate}:{}),
         ...(referralCode?{referral_code:referralCode}:{})
       };
@@ -2295,6 +2311,7 @@
         status.innerHTML='<i class="fa-solid fa-circle-check"></i> Request submitted · Status: <b>PENDING</b><br><small>'+atiearnEscapeHtml(methodData.name)+' · '+atiearnFormatTaka(amount)+' · TrxID '+atiearnEscapeHtml(trx)+'<br>Admin যাচাই করার পর approve বা reject হলে notification পাবেন। এখনই কোনো balance credit বা package active হয়নি।</small>';
         document.getElementById("demoSenderNumber").value="";
         document.getElementById("demoTrxId").value="";
+        const vipPackInput=document.getElementById("vipPackReferralCode");if(vipPackInput)vipPackInput.value="";
         showToast("Request submit হয়েছে · Admin review করবেন।");
         if(submittedType==="referral_vip")atiearnLoadReferralVip().catch(()=>{});
       }catch(error){
@@ -2372,6 +2389,7 @@
       }
       if(key==="network"){atiearnOpenReferralPanel();return;}
       if(key==="vip"){atiearnOpenVipReferralPanel();return;}
+      if(key==="salary"){atiearnOpenFixedSalaryPanel();return;}
       const data = {
         personal: { title:"Personal Details", html:'<div class="profile-popup-card"><strong>Member profile</strong><small>Name, email address and profile photo editing will be available after secure account authentication is connected.</small></div>' },
         wallet: { title:"Wallet", html:'<div class="profile-popup-stats"><div class="profile-popup-stat"><small>MAIN BDT BALANCE</small><b>'+atiearnFormatTaka(atiearnBalance)+'</b></div></div><div class="profile-popup-card"><strong>Manage all balances</strong><small>Deposits, BDT rewards and withdrawals are tracked in your main wallet balance.</small></div><button class="gbtn full" onclick="closeAction();switchTab(\'tabWallet\')">Open Wallet Activity</button>' },
@@ -2408,6 +2426,68 @@
       document.getElementById("actionModal").classList.add("show");
       atiearnUpdateScrollLock();
     }
+    async function atiearnOpenFixedSalaryPanel(){
+      if(!atiearnRequireLogin())return;
+      const modalTitle=document.getElementById("modalTitle");
+      const modalBody=document.getElementById("modalBody");
+      if(modalTitle)modalTitle.textContent="VIP Referral · Fixed Salary";
+      if(modalBody)modalBody.innerHTML='<div class="popup-note"><i class="fa-solid fa-spinner fa-spin"></i> VIP Referral তথ্য লোড হচ্ছে...</div>';
+      document.getElementById("actionModal")?.classList.add("show");
+      atiearnUpdateScrollLock();
+      try{
+        const {data,error}=await atiearnSupabase.rpc("get_my_fixed_salary_vip_status");
+        if(error)throw error;
+        if(!modalBody)return;
+        const count=Math.max(0,Math.min(20,Number(data?.verified_referrals)||0));
+        const slots=Array.from({length:20},(_,i)=>
+          '<span class="vip-progress-slot '+(i<count?'is-filled':'')+'">'+(i<count?'<i class="fa-solid fa-check"></i>':String(i+1))+'</span>'
+        ).join("");
+        const vipCode=String(data?.vip_referral_code||"");
+        const packCode=String(data?.vip_pack_referral_code||"");
+        const packUnlocked=data?.pack_code_unlocked===true && !!packCode;
+        modalBody.innerHTML=
+          '<style>'+
+          '.fs-vip-wrap{display:grid;gap:12px;color:#e8edf7}'+
+          '.fs-vip-gold{position:relative;overflow:hidden;border:1px solid rgba(245,194,77,.75);border-radius:15px;padding:18px 14px;text-align:center;background:linear-gradient(115deg,#4c3308,#a97819,#f4d477,#956313,#493006);background-size:240% 100%;animation:fsVipGold 4s linear infinite;box-shadow:0 0 22px rgba(230,176,50,.22)}'+
+          '.fs-vip-gold b{font-size:19px;letter-spacing:1.5px;color:#fff4c2;text-shadow:0 1px 12px rgba(255,230,150,.65)}'+
+          '.fs-vip-gold small{display:block;margin-top:5px;color:#fff0c2;font-size:10px}'+
+          '@keyframes fsVipGold{0%{background-position:0% 50%}100%{background-position:240% 50%}}'+
+          '.fs-vip-rules{border:1px solid rgba(248,80,80,.55);border-radius:13px;padding:12px;background:linear-gradient(130deg,rgba(127,29,29,.26),rgba(30,20,28,.9));animation:fsVipRed 2.8s ease-in-out infinite alternate}'+
+          '@keyframes fsVipRed{from{box-shadow:0 0 4px rgba(248,80,80,.12)}to{box-shadow:0 0 17px rgba(248,80,80,.3)}}'+
+          '.fs-vip-code{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid rgba(148,163,184,.2);border-radius:11px;background:#0b1424}'+
+          '.fs-vip-code small{display:block;color:#94a3b8;font-size:9px;margin-bottom:4px}'+
+          '.fs-vip-code strong{font:700 13px ui-monospace,monospace;color:#f8fafc;letter-spacing:1px;overflow-wrap:anywhere}'+
+          '.fs-vip-copy{flex:0 0 auto;border:1px solid rgba(234,179,8,.45);border-radius:8px;padding:7px 9px;background:rgba(161,98,7,.2);color:#fde68a;font-size:10px;font-weight:800}'+
+          '.fs-vip-lock{font-size:11px;color:#fbbf24}'+
+          '.fs-vip-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}'+
+          '.vip-progress-slot{display:flex;align-items:center;justify-content:center;min-height:34px;border:1px solid rgba(148,163,184,.24);border-radius:8px;background:#111c2d;color:#91a0b5;font-size:10px;font-weight:800}'+
+          '.vip-progress-slot.is-filled{border-color:rgba(52,211,153,.65);background:rgba(5,150,105,.2);color:#6ee7b7}'+
+          '</style>'+
+          '<div class="fs-vip-wrap">'+
+            '<div class="fs-vip-gold"><b>✦ VIP REFERRAL ✦</b><small>Verified account activation tracking</small></div>'+
+            '<div class="profile-popup-card"><strong>কীভাবে রেফারেল গণনা হবে</strong><small>আপনার VIP Referral Code দিয়ে নতুন সদস্য অ্যাকাউন্ট অ্যাক্টিভেশনের সময় কোড দিলে এবং Admin activation approve করলে ১টি verified referral হিসেবে গণনা হবে। একই সদস্য একবারই গণনা হবে।</small></div>'+
+            '<div class="fs-vip-rules"><strong style="display:block;color:#fca5a5;font-size:12px;margin-bottom:7px">VIP REFERRAL RULES</strong>'+
+              '<div style="font-size:11px;line-height:1.75;color:#fee2e2">১. সদস্যকে আপনার VIP Referral Code দিতে হবে।<br>২. সদস্যের Account Activation Admin approve করলে count বাড়বে।<br>৩. VIP Pack Referral Code unlock হবে আপনার প্রথম verified referral-এর পর।<br>৪. প্যাকেজ কেনা বাধ্যতামূলক নয়; Pack Code শুধু ঐচ্ছিক attribution হিসেবে package request-এ দেওয়া যাবে।<br>৫. একই account, duplicate বা নিজের code দিয়ে referral গণনা হবে না।</div>'+
+            '</div>'+
+            '<div class="fs-vip-code"><div style="min-width:0"><small>YOUR VIP REFERRAL CODE</small><strong>'+atiearnEscapeHtml(vipCode||"Not available")+'</strong></div><button class="fs-vip-copy" type="button" onclick="atiearnCopyVipCode(\''+atiearnEscapeHtml(vipCode)+'\')">COPY</button></div>'+
+            '<div class="fs-vip-code"><div style="min-width:0"><small>VIP PACK REFERRAL CODE</small>'+(packUnlocked?'<strong>'+atiearnEscapeHtml(packCode)+'</strong>':'<span class="fs-vip-lock"><i class="fa-solid fa-lock"></i> প্রথম verified referral হলে unlock হবে</span>')+'</div>'+(packUnlocked?'<button class="fs-vip-copy" type="button" onclick="atiearnCopyVipCode(\''+atiearnEscapeHtml(packCode)+'\')">COPY</button>':'')+'</div>'+
+            '<div class="profile-popup-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>VIP Referral Progress</strong><b style="color:#6ee7b7;font-size:15px">'+count+'/20</b></div><div class="fs-vip-grid" style="margin-top:12px">'+slots+'</div><small style="display:block;margin-top:10px">২০টি verified activation হলে Support Review-এর জন্য যোগাযোগ করতে পারবেন। কোনো নির্দিষ্ট বেতন বা ৳২৩,০০০ পেমেন্ট নিশ্চিত/গ্যারান্টিযুক্ত নয়; সিদ্ধান্ত প্রযোজ্য লিখিত নীতিমালা ও যাচাইয়ের ওপর নির্ভর করবে।</small></div>'+
+            '<div class="popup-note"><i class="fa-solid fa-circle-info"></i> VIP Pack Referral Code package purchase-এর সময় দিলে সেটি শুধু referral attribution হিসেবে সংরক্ষিত হবে; package কেনার কারণে অতিরিক্ত referral count বা নিশ্চিত পুরস্কার তৈরি হবে না।</div>'+
+          '</div>';
+      }catch(error){
+        if(modalBody)modalBody.innerHTML='<div class="popup-note"><i class="fa-solid fa-circle-exclamation"></i> VIP Referral status লোড করা যায়নি: '+atiearnEscapeHtml(error?.message||"Unknown error")+'</div>';
+      }
+    }
+    async function atiearnCopyVipCode(code){
+      if(!code)return;
+      try{
+        await navigator.clipboard.writeText(code);
+        showToast("VIP Code copy হয়েছে।");
+      }catch(_){
+        showToast("Code copy করা যায়নি। হাতে copy করুন।");
+      }
+    }
+
     function saveProfilePreference(key, selectId) {
       const select = document.getElementById(selectId);
       if (!select) return;
