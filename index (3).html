@@ -1163,6 +1163,74 @@
 .tgpt-quick{display:flex;gap:7px;overflow:auto;padding:8px 12px}.tgpt-quick button{white-space:nowrap;border:1px solid #cfe0f5;border-radius:999px;padding:7px 10px;background:white;color:#18549a;font-size:11px}
 .tgpt-compose{display:flex;gap:8px;padding:12px;background:white}.tgpt-compose input{min-width:0;flex:1;border:1px solid #cbd9ea;border-radius:13px;padding:12px}.tgpt-compose button{width:44px;border:0;border-radius:13px;background:#1766c2;color:white}
 @media(min-width:650px){#atiearnTGPTModal{align-items:center}}
+
+/* ATIEARNBD Lucky Spin — original ATIMEX wheel layout, adapted to the white/blue UI */
+.spin-launch-card{width:100%;display:flex;align-items:center;gap:13px;margin:14px 0 18px;padding:15px 16px;border:1px solid #e2eaf7;border-radius:20px;background:linear-gradient(110deg,#fff 0%,#f5f8ff 62%,#fff9ec 100%);box-shadow:0 12px 28px rgba(24,55,112,.08);text-align:left;color:#172137;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s}
+.spin-launch-card:hover{transform:translateY(-2px);border-color:#c9d9f4;box-shadow:0 16px 32px rgba(24,55,112,.12)}
+.spin-launch-card:active{transform:scale(.985)}
+.spin-launch-icon{width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:0 0 46px;border-radius:15px;background:linear-gradient(145deg,#fff2c7,#f7c95f);color:#7e5108;font-size:21px;box-shadow:inset 0 1px 0 #fff}
+.spin-launch-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.spin-launch-copy strong{font-size:13px;font-weight:1000;letter-spacing:.07em;color:#172137}
+.spin-launch-copy small{font-size:10px;color:#7b879b;font-weight:600}
+.spin-launch-cta{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:12px;background:#123f99;color:#fff;font-size:9px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+.spin-modal{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;overflow-y:auto;padding:12px;background:rgba(15,35,75,.48);backdrop-filter:blur(9px)}
+.spin-modal.show{display:flex}
+.spin-premium-panel{position:relative;isolation:isolate;width:100%;max-width:430px;max-height:min(94vh,900px);overflow:auto;display:flex;flex-direction:column;align-items:center;margin:auto;padding:23px 20px 20px;border:1px solid #dbe5f5;border-radius:29px;background:radial-gradient(ellipse at 50% 0%,rgba(245,190,70,.18),transparent 40%),linear-gradient(145deg,#fff 0%,#f7f9fd 62%,#fff 100%);color:#172137;box-shadow:0 28px 90px rgba(12,35,82,.28),inset 0 1px 0 #fff}
+.spin-top-line{position:absolute;top:0;left:12%;width:76%;height:2px;background:linear-gradient(90deg,transparent,#d49a28,#fff0bd,transparent);box-shadow:0 0 14px rgba(212,154,40,.45)}
+.spin-panel-glow{position:absolute;width:290px;height:210px;top:-175px;left:50%;transform:translateX(-50%);border-radius:50%;background:#f2c45c;filter:blur(90px);opacity:.22;pointer-events:none}
+.spin-modal-close{position:absolute;right:14px;top:13px;z-index:30;width:35px;height:35px;border:1px solid #e3e9f3;border-radius:50%;background:#fff;color:#6f7c90;font-size:21px;line-height:1;cursor:pointer}
+.spin-leaderboard-open{position:absolute;right:14px;top:56px;z-index:30;border:1px solid #f0d99e;border-radius:999px;background:#fff9e9;padding:7px 11px;color:#94620b;font-size:9px;font-weight:1000;letter-spacing:.06em;box-shadow:0 4px 12px rgba(195,143,35,.08);cursor:pointer}
+.spin-heading{position:relative;z-index:10;width:100%;padding:8px 0 0;text-align:center}
+.spin-heading-badge{display:inline-flex;align-items:center;gap:7px;margin:0 auto 12px;padding:7px 12px;border:1px solid #f0dfb8;border-radius:999px;background:#fffaf0;color:#97640e;font-size:8px;font-weight:1000;letter-spacing:.18em}
+.spin-heading-badge i{color:#d59b24}
+.spin-heading h3{margin:0;color:#172137;font-size:27px;font-weight:1000;line-height:1;letter-spacing:-.04em}
+.spin-heading h3 span{color:#c18a1e}
+.spin-heading p{margin:8px 0 0;color:#8490a2;font-size:11px;letter-spacing:.03em}
+.spin-count-pill{display:inline-flex;align-items:center;justify-content:center;margin-top:14px;padding:8px 15px;border:1px solid #f0dfb8;border-radius:999px;background:#fffaf0;color:#93620d;font-size:9px;font-weight:1000;letter-spacing:.12em}
+.spin-wheel-stage{position:relative;z-index:10;width:min(76vw,310px);height:min(76vw,310px);max-width:310px;max-height:310px;margin:18px auto 15px;padding:13px;border-radius:50%;background:conic-gradient(from 0deg,#fff4c4,#9d7428,#fff0b4,#8f6826,#f5c65e,#fff4c4);box-shadow:0 0 0 1px rgba(255,232,170,.9),0 0 0 7px rgba(245,190,70,.07),0 0 34px rgba(205,155,43,.20),0 18px 36px rgba(32,55,95,.16)}
+.spin-wheel-rim{position:absolute;inset:5px;border:1px solid rgba(255,255,255,.85);border-radius:50%;pointer-events:none;z-index:4}
+.spin-wheel-disc{position:relative;width:100%;height:100%;overflow:hidden;border:4px solid #27344c;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 0 24px rgba(0,0,0,.22);transition:transform 6s cubic-bezier(.12,.78,.12,1);will-change:transform}
+.spin-wheel-disc svg{display:block;width:100%;height:100%}
+.spin-wheel-halo{position:absolute;inset:18px;border:1px solid rgba(255,255,255,.45);border-radius:50%;pointer-events:none;z-index:5}
+.spin-pointer{position:absolute;top:-2px;left:50%;transform:translateX(-50%);z-index:12;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:29px solid #fff1b8;filter:drop-shadow(0 3px 5px rgba(34,44,65,.42))}
+.spin-pointer:after{content:"";position:absolute;top:-29px;left:-4px;width:8px;height:8px;border-radius:50%;background:#fff9dc;box-shadow:0 0 12px #fff1b8}
+.spin-center-button{width:76px;height:76px;border:5px solid #27344c;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 22%,#fffce8 0%,#f8d36e 35%,#c18421 72%,#75440d 100%);box-shadow:0 0 0 2px #ffe5a0,0 7px 17px rgba(38,50,73,.36),0 0 24px rgba(251,191,36,.26);color:#26344c;font-weight:1000;letter-spacing:.08em;cursor:pointer;transition:filter .2s,box-shadow .2s}
+.spin-center-button span{font-size:15px;line-height:1}.spin-center-button small{margin-top:4px;font-size:7px;letter-spacing:.2em}
+.spin-center-button:not(:disabled):hover{filter:brightness(1.06);box-shadow:0 0 0 2px #fff0b8,0 7px 22px rgba(38,50,73,.34),0 0 30px rgba(251,191,36,.45)}
+.spin-center-button:disabled{opacity:.82;cursor:not-allowed;filter:saturate(.65)}
+.spin-result{position:relative;z-index:10;width:100%;min-height:76px;margin:0 0 13px;padding:10px;border:1px solid #e3eaf4;border-radius:17px;background:linear-gradient(115deg,#fff,#f5f8fd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:inset 0 1px 0 #fff}
+.spin-result span{color:#8390a3;font-size:8px;font-weight:900;letter-spacing:.18em}
+.spin-result strong{color:#172137;font-size:27px;line-height:1.12;font-weight:1000}
+.spin-result.spin-result-win{border-color:#a9dfc3;background:linear-gradient(110deg,#effcf5,#fff);box-shadow:0 0 22px rgba(16,185,129,.08)}
+.spin-result.spin-result-win strong{color:#0c9a58}
+.spin-packages{position:relative;z-index:10;width:100%;max-height:230px;overflow-y:auto;padding-right:3px}
+.spin-packages-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}
+.spin-packages-head strong{color:#94620b;font-size:9px;font-weight:1000;letter-spacing:.15em}
+.spin-packages-head span{color:#16945b;font-size:8px;font-weight:900}
+.spin-package-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;padding:10px 11px;border:1px solid #e5ebf4;border-radius:13px;background:linear-gradient(110deg,#fff,#f7f9fd);box-shadow:0 3px 10px rgba(35,57,94,.035)}
+.spin-package-row strong{display:block;color:#25324a;font-size:11px;font-weight:900}
+.spin-package-row small{display:block;margin-top:3px;color:#8994a6;font-size:9px}
+.spin-package-row button{flex:0 0 auto;border:0;border-radius:9px;background:#f2c45c;padding:8px 10px;color:#50370b;font-size:9px;font-weight:1000;cursor:pointer;box-shadow:0 4px 12px rgba(195,143,35,.14);transition:transform .18s,filter .18s}
+.spin-package-row button:active{transform:scale(.96)}
+.spin-package-row button:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
+.spin-leaderboard-modal{position:fixed;inset:0;z-index:1250;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(15,35,75,.55);backdrop-filter:blur(8px)}
+.spin-leaderboard-modal.show{display:flex}
+.spin-leaderboard-panel{width:100%;max-width:390px;max-height:82vh;overflow:hidden;padding:19px;border:1px solid #dbe5f5;border-radius:24px;background:#fff;color:#172137;box-shadow:0 24px 70px rgba(12,35,82,.25)}
+.spin-leaderboard-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.spin-leaderboard-top p{margin:0;color:#a07319;font-size:8px;font-weight:1000;letter-spacing:.18em}
+.spin-leaderboard-top h3{margin:4px 0 0;color:#172137;font-size:17px;font-weight:1000}
+.spin-leaderboard-close{width:32px;height:32px;border:1px solid #e5ebf4;border-radius:50%;background:#f8faff;color:#65738b;font-size:20px;cursor:pointer}
+.spin-leaderboard-status{margin:0 0 11px;color:#8490a2;text-align:center;font-size:10px}
+.spin-leaderboard-list{max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.spin-leaderboard-row{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid #e7edf6;border-radius:13px;background:#f9fbff}
+.spin-leaderboard-rank{width:30px;height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#fff3d3;color:#96660f;font-size:10px;font-weight:1000}
+.spin-leaderboard-name{min-width:0;flex:1;overflow:hidden;color:#34415a;font-size:10px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.spin-leaderboard-amount{flex:0 0 auto;color:#0b9a5b;font-size:12px;font-weight:1000}
+.spin-leaderboard-refresh{width:100%;margin-top:13px;padding:10px;border:1px solid #dbe5f5;border-radius:12px;background:#f5f8ff;color:#17428f;font-size:10px;font-weight:900;cursor:pointer}
+@media(max-width:390px){.spin-wheel-stage{width:min(72vw,270px);height:min(72vw,270px);padding:11px}.spin-center-button{width:68px;height:68px}.spin-premium-panel{padding:21px 15px 16px}}
+@media(max-height:760px){.spin-premium-panel{max-height:96vh;padding-top:17px}.spin-wheel-stage{width:min(58vw,230px);height:min(58vw,230px);margin-top:12px;margin-bottom:12px}.spin-packages{max-height:22vh}}
+@media(prefers-reduced-motion:reduce){.spin-wheel-disc{transition-duration:1ms}.spin-launch-card{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1265,6 +1333,13 @@
           <button class="dash-quick" onclick="switchTab('tabWallet')"><i class="fa-solid fa-wallet"></i><span>Wallet</span></button>
           <button class="dash-quick" onclick="openAction('Help Centre','Support information and verified contact links will be added here.')"><i class="fa-solid fa-headset"></i><span>Help Centre</span></button>
         </div>
+
+        <button type="button" class="spin-launch-card" onclick="window.openSpinModal()" aria-label="Open Lucky Spin">
+          <span class="spin-launch-icon"><i class="fa-solid fa-dharmachakra"></i></span>
+          <span class="spin-launch-copy"><strong>ATIEARNBD LUCKY SPIN</strong><small>Spin the wheel · Check packages · View leaderboard</small></span>
+          <span class="spin-launch-cta">OPEN <i class="fa-solid fa-arrow-right"></i></span>
+        </button>
+
         <div class="section-head"><h2 class="section-title">Top Referral Leaderboard</h2><span class="eyebrow">WEEKLY TOP 10</span></div>
         <div class="card home-leaderboard" id="atiearnHomeLeaderboard">
           <div class="home-leaderboard-head"><div><b>Top Active Referrers</b><small>এই সপ্তাহে verified active হওয়া referral অনুযায়ী</small></div><button type="button" class="leaderboard-refresh" onclick="atiearnLoadWeeklyReferralLeaderboard(true)"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
@@ -1578,6 +1653,79 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-top"><h3 id="modalTitle">ATIEARNBD</h3><button class="modal-close" aria-label="Close" onclick="closeAction()"><i class="fa-solid fa-xmark"></i></button></div>
       <div id="modalBody" class="modal-body-content"></div><button class="gbtn full" onclick="closeAction()">Close</button>
+    </div>
+  </div>
+
+  
+  <!-- ATIEARNBD Lucky Spin module — transferred from the old ATIMEX wheel -->
+  <div id="spinModal" class="spin-modal" aria-hidden="true" onclick="if(event.target===this)window.closeSpinModal()">
+    <div class="spin-premium-panel" role="dialog" aria-modal="true" aria-labelledby="spinModalTitle">
+      <div class="spin-panel-glow"></div><div class="spin-top-line"></div>
+      <button type="button" class="spin-modal-close" onclick="window.closeSpinModal()" aria-label="Close Lucky Spin">×</button>
+      <button type="button" class="spin-leaderboard-open" onclick="window.openSpinLeaderboard()">🏆 LEADERBOARD</button>
+      <div class="spin-heading">
+        <div class="spin-heading-badge"><i class="fa-solid fa-star"></i> ATIEARNBD · EXCLUSIVE REWARDS</div>
+        <h3 id="spinModalTitle">LUCKY <span>SPIN</span></h3>
+        <p>Spin the wheel. Unlock your reward.</p>
+        <div><p id="spinsLeftText" class="spin-count-pill">SPINS AVAILABLE · 0</p></div>
+      </div>
+      <div class="spin-wheel-stage">
+        <div class="spin-wheel-rim"></div>
+        <div id="wheel" class="spin-wheel-disc" role="img" aria-label="Lucky Spin reward wheel">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><radialGradient id="spinWheelShade"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>
+            <path d="M50 50 L34.55 2.45 A50 50 0 0 1 65.45 2.45 Z" fill="#f43f5e" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L65.45 2.45 A50 50 0 0 1 90.45 20.61 Z" fill="#f97316" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L90.45 20.61 A50 50 0 0 1 100 50 Z" fill="#eab308" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L100 50 A50 50 0 0 1 90.45 79.39 Z" fill="#10b981" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L90.45 79.39 A50 50 0 0 1 65.45 97.55 Z" fill="#06b6d4" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L65.45 97.55 A50 50 0 0 1 34.55 97.55 Z" fill="#3b82f6" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L34.55 97.55 A50 50 0 0 1 9.55 79.39 Z" fill="#6366f1" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L9.55 79.39 A50 50 0 0 1 0 50 Z" fill="#8b5cf6" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L0 50 A50 50 0 0 1 9.55 20.61 Z" fill="#ec4899" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <path d="M50 50 L9.55 20.61 A50 50 0 0 1 34.55 2.45 Z" fill="#14b8a6" stroke="rgba(255,255,255,.35)" stroke-width=".4"/>
+            <circle cx="50" cy="50" r="49" fill="url(#spinWheelShade)"/>
+            <g fill="#fff" font-family="Arial,sans-serif" font-size="4.6" font-weight="800" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="rgba(0,0,0,.35)" stroke-width=".5">
+              <text x="50" y="16" transform="rotate(0 50 50)" data-reward="10">৳10</text>
+              <text x="50" y="16" transform="rotate(36 50 50)" data-reward="20">৳20</text>
+              <text x="50" y="16" transform="rotate(72 50 50)" data-reward="50">৳50</text>
+              <text x="50" y="16" transform="rotate(108 50 50)" data-reward="100">৳100</text>
+              <text x="50" y="16" transform="rotate(144 50 50)" data-reward="200">৳200</text>
+              <text x="50" y="16" transform="rotate(180 50 50)" data-reward="10">৳10</text>
+              <text x="50" y="16" transform="rotate(216 50 50)" data-reward="20">৳20</text>
+              <text x="50" y="16" transform="rotate(252 50 50)" data-reward="50">৳50</text>
+              <text x="50" y="16" transform="rotate(288 50 50)" data-reward="100">৳100</text>
+              <text x="50" y="16" transform="rotate(324 50 50)" data-reward="200">৳200</text>
+            </g>
+            <circle cx="50" cy="50" r="49" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".7"/>
+          </svg>
+        </div>
+        <div class="spin-wheel-halo"></div><div class="spin-pointer" aria-hidden="true"></div>
+        <button id="spinBtn" type="button" onclick="window.startSpin()" aria-label="Start Spin" class="spin-center-button" disabled><span>BUY</span><small>PACK</small></button>
+      </div>
+      <div id="spinResult" aria-live="polite" class="spin-result"><span>ATIEARNBD LUCKY SPIN</span><strong>READY TO SPIN</strong><span>Tap the wheel to start winning</span></div>
+      <div class="spin-packages">
+        <div class="spin-packages-head"><strong>SPIN PACKAGES</strong><span>INSTANT CREDIT</span></div>
+        <div class="spin-package-row"><div><strong>Starter Spin</strong><small>১ টি স্পিন · একবারের অফার</small></div><button id="starterPackBtn" type="button" onclick="window.buyCustomPackage(50,1,'starter')">কিনুন ৳৫০</button></div>
+        <div class="spin-package-row"><div><strong>Standard Spin</strong><small>১ টি স্পিন · দৈনিক সেরা</small></div><button type="button" onclick="window.buyCustomPackage(100,1)">কিনুন ৳১০০</button></div>
+        <div class="spin-package-row"><div><strong>Double Pack</strong><small>২ টি স্পিন</small></div><button type="button" onclick="window.buyCustomPackage(200,2)">কিনুন ৳২০০</button></div>
+        <div class="spin-package-row"><div><strong>Triple Pack</strong><small>৩ টি স্পিন</small></div><button type="button" onclick="window.buyCustomPackage(300,3)">কিনুন ৳৩০০</button></div>
+        <div class="spin-package-row"><div><strong>Mega Pack</strong><small>৫ টি স্পিন</small></div><button type="button" onclick="window.buyCustomPackage(500,5)">কিনুন ৳৫০০</button></div>
+        <div class="spin-package-row"><div><strong>VIP Ultimate Pack</strong><small>১০ টি স্পিন</small></div><button type="button" onclick="window.buyCustomPackage(1000,10)">কিনুন ৳১০০০</button></div>
+      </div>
+      <p style="position:relative;z-index:10;margin:11px 0 0;color:#929caf;font-size:8px;text-align:center">Prize probabilities: ৳10 35% · ৳20 30% · ৳50 20% · ৳100 10% · ৳200 5%.</p>
+    </div>
+  </div>
+
+  <div id="spinLeaderboardModal" class="spin-leaderboard-modal" aria-hidden="true" onclick="if(event.target===this)window.closeSpinLeaderboard()">
+    <div class="spin-leaderboard-panel" role="dialog" aria-modal="true" aria-labelledby="spinLeaderboardTitle">
+      <div class="spin-leaderboard-top">
+        <div><p>ATIEARNBD · LIVE RANKING</p><h3 id="spinLeaderboardTitle">🏆 SPIN LEADERBOARD</h3></div>
+        <button type="button" class="spin-leaderboard-close" onclick="window.closeSpinLeaderboard()" aria-label="Close leaderboard">×</button>
+      </div>
+      <p id="spinLeaderboardStatus" class="spin-leaderboard-status">Loading live leaderboard...</p>
+      <div id="spinLeaderboardList" class="spin-leaderboard-list"></div>
+      <button type="button" class="spin-leaderboard-refresh" onclick="window.openSpinLeaderboard()">↻ Refresh</button>
     </div>
   </div>
 
@@ -4755,6 +4903,249 @@
         atiearnActivationStatusCheckBusy = false;
       }
     },60000);
+
+
+    // Lucky Spin module transferred from the previous ATIMEX wheel.
+    // All balance changes, package checks and reward selection are handled by Supabase RPCs.
+    const ATIEARN_SPIN_REWARDS = [10,20,50,100,200,10,20,50,100,200];
+    const ATIEARN_SPIN_WEIGHTS = [35,30,20,10,5,35,30,20,10,5];
+    let atiearnSpinState = { spinsLeft:0, hasBoughtStarter:false, totalSpinEarned:0 };
+    let atiearnSpinLoading = false;
+    let atiearnIsSpinning = false;
+    let atiearnCurrentSpinDegree = 0;
+
+    function atiearnUpdateSpinUI() {
+      const textEl=document.getElementById("spinsLeftText");
+      const button=document.getElementById("spinBtn");
+      const starter=document.getElementById("starterPackBtn");
+      const spinsLeft=Math.max(0,Number(atiearnSpinState.spinsLeft||0));
+      if(textEl)textEl.textContent="SPINS AVAILABLE · "+spinsLeft;
+      if(button){
+        button.disabled=spinsLeft<1||atiearnIsSpinning||atiearnSpinLoading;
+        const label=button.querySelector("span");
+        const hint=button.querySelector("small");
+        if(label)label.textContent=spinsLeft>0?"SPIN":"BUY";
+        if(hint)hint.textContent=spinsLeft>0?"TO WIN":"PACK";
+      }
+      if(starter){
+        starter.disabled=Boolean(atiearnSpinState.hasBoughtStarter)||atiearnSpinLoading;
+        starter.textContent=atiearnSpinState.hasBoughtStarter?"OFFER USED":"কিনুন ৳৫০";
+      }
+    }
+
+    async function atiearnLoadSpinStatus() {
+      if(!atiearnUser)return;
+      atiearnSpinLoading=true;
+      atiearnUpdateSpinUI();
+      try{
+        const {data,error}=await atiearnSupabase.rpc("get_my_spin_status");
+        if(error)throw error;
+        atiearnSpinState={
+          spinsLeft:Number(data?.spins_left||0),
+          hasBoughtStarter:data?.has_bought_starter===true,
+          totalSpinEarned:Number(data?.total_spin_earned||0)
+        };
+      }catch(error){
+        console.error("Lucky Spin status load failed:",error);
+        showToast("Spin status load হয়নি: "+(error.message||"আবার চেষ্টা করুন।"),true);
+      }finally{
+        atiearnSpinLoading=false;
+        atiearnUpdateSpinUI();
+      }
+    }
+
+    window.openSpinModal=async function(){
+      if(!atiearnRequireLogin())return;
+      const modal=document.getElementById("spinModal");
+      if(!modal)return;
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden","false");
+      atiearnUpdateSpinUI();
+      await atiearnLoadSpinStatus();
+    };
+
+    window.closeSpinModal=function(){
+      const modal=document.getElementById("spinModal");
+      if(!modal)return;
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden","true");
+    };
+
+    window.buyCustomPackage=async function(price,spinCount,type=""){
+      if(!atiearnRequireLogin())return;
+      if(atiearnProfile?.is_active!==true){
+        showToast("Account active না হওয়া পর্যন্ত Lucky Spin package কেনা যাবে না।",true);
+        return;
+      }
+      const packages={
+        "50":{key:"starter",count:1},
+        "100":{key:"standard",count:1},
+        "200":{key:"double",count:2},
+        "300":{key:"triple",count:3},
+        "500":{key:"mega",count:5},
+        "1000":{key:"vip_ultimate",count:10}
+      };
+      const selected=packages[String(Number(price))];
+      if(!selected||selected.count!==Number(spinCount)||(type==="starter"&&selected.key!=="starter")){
+        showToast("Invalid Spin package.",true);
+        return;
+      }
+      atiearnSpinLoading=true;
+      atiearnUpdateSpinUI();
+      try{
+        const {data,error}=await atiearnSupabase.rpc("buy_spin_package",{
+          p_price:Number(price),
+          p_spin_count:Number(spinCount),
+          p_package_key:selected.key
+        });
+        if(error)throw error;
+        if(!data?.success)throw new Error("Spin package purchase হয়নি।");
+        atiearnSpinState.spinsLeft=Number(data.spins_left||0);
+        atiearnSpinState.hasBoughtStarter=data.has_bought_starter===true;
+        if(atiearnProfile){atiearnProfile={...atiearnProfile,balance:Number(data.balance||0)};}
+        atiearnBalance=Number(data.balance||0);
+        atiearnRenderDashboard();
+        showToast(Number(spinCount)+"টি Spin সফলভাবে কেনা হয়েছে!");
+        atiearnLoadMember().catch(error=>console.warn("Spin purchase wallet refresh failed:",error));
+      }catch(error){
+        console.error("Spin package purchase failed:",error);
+        const message=error?.message||"Package purchase হয়নি।";
+        if(/insufficient main balance/i.test(message)){
+          showToast("পর্যাপ্ত Main Balance নেই। আগে Wallet-এ Deposit করুন।",true);
+          window.closeSpinModal();
+          switchTab("tabWallet");
+        }else{
+          showToast(message,true);
+        }
+        await atiearnLoadSpinStatus().catch(()=>{});
+      }finally{
+        atiearnSpinLoading=false;
+        atiearnUpdateSpinUI();
+      }
+    };
+
+    window.startSpin=async function(){
+      if(!atiearnRequireLogin())return;
+      if(atiearnProfile?.is_active!==true){
+        showToast("Account active না হওয়া পর্যন্ত Lucky Spin locked থাকবে।",true);
+        window.closeSpinModal();
+        return;
+      }
+      if(atiearnIsSpinning||atiearnSpinLoading)return;
+      if(Number(atiearnSpinState.spinsLeft||0)<1){
+        showToast("আপনার কোনো Spin বাকি নেই! আগে Spin package কিনুন।",true);
+        return;
+      }
+      const wheel=document.getElementById("wheel");
+      const button=document.getElementById("spinBtn");
+      if(!wheel||!button||!wheel.querySelector("svg")){
+        showToast("Spin wheel load হয়নি। Page refresh করে আবার চেষ্টা করুন।",true);
+        return;
+      }
+
+      atiearnIsSpinning=true;
+      atiearnUpdateSpinUI();
+      const label=button.querySelector("span");
+      const hint=button.querySelector("small");
+      if(label)label.textContent="WAIT";
+      if(hint)hint.textContent="...";
+      let fallback=null;
+      let onEnd=null;
+      try{
+        const {data,error}=await atiearnSupabase.rpc("play_lucky_spin");
+        if(error)throw error;
+        if(!data||data.success!==true)throw new Error("Spin result পাওয়া যায়নি।");
+
+        const wonAmount=Number(data.reward_amount);
+        const sliceIndex=Number(data.slice_index);
+        if(![10,20,50,100,200].includes(wonAmount)||!Number.isInteger(sliceIndex)||sliceIndex<0||sliceIndex>4){
+          throw new Error("Server spin result invalid.");
+        }
+
+        const segmentAngle=360/ATIEARN_SPIN_REWARDS.length;
+        const jitter=(Math.random()-.5)*segmentAngle*.6;
+        const targetDegree=(360-sliceIndex*segmentAngle+jitter+360)%360;
+        const normalizedCurrent=atiearnCurrentSpinDegree%360;
+        const extraTurn=(targetDegree-normalizedCurrent+360)%360;
+        atiearnCurrentSpinDegree+=(6*360)+extraTurn;
+        wheel.style.transform="rotate("+atiearnCurrentSpinDegree+"deg)";
+
+        const finishSpin=()=>{
+          if(!atiearnIsSpinning)return;
+          atiearnIsSpinning=false;
+          window.clearTimeout(fallback);
+          if(onEnd)wheel.removeEventListener("transitionend",onEnd);
+          atiearnSpinState.spinsLeft=Number(data.spins_left||0);
+          if(atiearnProfile){atiearnProfile={...atiearnProfile,balance:Number(data.balance||0)};}
+          atiearnBalance=Number(data.balance||0);
+          atiearnSpinState.totalSpinEarned+=wonAmount;
+          atiearnUpdateSpinUI();
+          const result=document.getElementById("spinResult");
+          if(result){
+            result.innerHTML="<span style='color:#0b9a5b'>YOU WON</span><strong>৳"+wonAmount.toLocaleString("en-BD")+"</strong><span>Reward added to your Main Balance</span>";
+            result.classList.add("spin-result-win");
+          }
+          atiearnRenderDashboard();
+          showToast("অভিনন্দন! আপনি ৳"+wonAmount.toLocaleString("en-BD")+" জিতেছেন!");
+          atiearnLoadMember().catch(error=>console.warn("Spin reward wallet refresh failed:",error));
+        };
+        onEnd=(event)=>{if(event.propertyName==="transform")finishSpin();};
+        wheel.addEventListener("transitionend",onEnd);
+        fallback=window.setTimeout(finishSpin,6500);
+      }catch(error){
+        console.error("Secure Lucky Spin failed:",error);
+        atiearnIsSpinning=false;
+        atiearnUpdateSpinUI();
+        showToast(error?.message||"Spin সম্পন্ন হয়নি। আবার চেষ্টা করুন।",true);
+        atiearnLoadSpinStatus().catch(()=>{});
+      }
+    };
+
+    window.openSpinLeaderboard=async function(){
+      if(!atiearnRequireLogin())return;
+      const modal=document.getElementById("spinLeaderboardModal");
+      const list=document.getElementById("spinLeaderboardList");
+      const status=document.getElementById("spinLeaderboardStatus");
+      if(!modal||!list||!status)return;
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden","false");
+      list.innerHTML="";
+      status.textContent="Loading live leaderboard...";
+      try{
+        const {data,error}=await atiearnSupabase.rpc("get_spin_leaderboard",{p_limit:50});
+        if(error)throw error;
+        const rows=Array.isArray(data)?data:[];
+        if(!rows.length){
+          status.textContent="এখনো কোনো verified Spin reward নেই।";
+          return;
+        }
+        status.textContent="LIVE · Verified Spin earnings";
+        rows.forEach(entry=>{
+          const row=document.createElement("div");row.className="spin-leaderboard-row";
+          const rank=document.createElement("span");rank.className="spin-leaderboard-rank";rank.textContent="#"+entry.rank_no;
+          const name=document.createElement("span");name.className="spin-leaderboard-name";name.textContent=entry.nickname||"Member";
+          const amount=document.createElement("strong");amount.className="spin-leaderboard-amount";amount.textContent="৳"+Number(entry.total_spin_earned||0).toLocaleString("en-BD");
+          row.append(rank,name,amount);list.appendChild(row);
+        });
+      }catch(error){
+        console.error("Spin leaderboard load failed:",error);
+        status.textContent="Leaderboard load হয়নি: "+(error.message||"আবার চেষ্টা করুন");
+      }
+    };
+
+    window.closeSpinLeaderboard=function(){
+      const modal=document.getElementById("spinLeaderboardModal");
+      if(!modal)return;
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden","true");
+    };
+
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape"){
+        window.closeSpinLeaderboard();
+        window.closeSpinModal();
+      }
+    });
 
     async function atiearnInit() {
       try {
