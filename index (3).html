@@ -2387,6 +2387,22 @@
         atiearnUpdateScrollLock();
         return;
       }
+      if(key==="salary" && atiearnProfile?.is_active!==true){
+        if(!atiearnRequireLogin())return;
+        const modalTitle=document.getElementById("modalTitle");
+        const modalBody=document.getElementById("modalBody");
+        if(modalTitle)modalTitle.textContent="Fixed Salary Locked";
+        if(modalBody){
+          modalBody.innerHTML=
+            '<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Fixed Salary Locked</strong><small>Fixed Salary VIP Referral Program ব্যবহার করতে আগে আপনার account activation complete করতে হবে। আপনার ৳100 activation payment Admin approve করলেই Fixed Salary unlock হবে।</small></div>'+
+            (atiearnActivationPending
+              ?'<div class="popup-note"><i class="fa-solid fa-clock"></i> আপনার account activation request Admin review-এ pending আছে। Approval হলে Fixed Salary automatically unlock হবে।</div>'
+              :'<button class="gbtn full" onclick="closeAction();atiearnOpenActivationPayment()">ACTIVATE ACCOUNT · ৳100</button>');
+        }
+        document.getElementById("actionModal")?.classList.add("show");
+        atiearnUpdateScrollLock();
+        return;
+      }
       if(key==="network"){atiearnOpenReferralPanel();return;}
       if(key==="vip"){atiearnOpenVipReferralPanel();return;}
       if(key==="salary"){atiearnOpenFixedSalaryPanel();return;}
