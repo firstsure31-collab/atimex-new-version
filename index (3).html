@@ -4920,8 +4920,24 @@
         return;
       }
       if(key==="withdrawals") { atiearnShowWithdrawRecords(); return; }
-      if(key==="wallet" || key==="withdrawals" || key==="salary") {
-        openAction(key==="wallet"?"Main BDT Balance":key==="withdrawals"?"Withdraw Records":"Fixed Salary",
+      if(key==="salary") {
+        if(atiearnProfile?.is_active!==true) {
+          if(!atiearnRequireLogin())return;
+          document.getElementById("modalTitle").textContent="Fixed Salary Locked";
+          document.getElementById("modalBody").innerHTML=
+            '<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Fixed Salary Locked</strong><small>Fixed Salary VIP Referral Program ব্যবহার করতে আগে আপনার account activation complete করতে হবে। আপনার ৳100 activation payment Admin approve করলেই Fixed Salary unlock হবে।</small></div>'+
+            (atiearnActivationPending
+              ?'<div class="popup-note"><i class="fa-solid fa-clock"></i> আপনার account activation request Admin review-এ pending আছে। Approval হলে Fixed Salary automatically unlock হবে।</div>'
+              :'<button class="gbtn full" onclick="closeAction();atiearnOpenActivationPayment()">ACTIVATE ACCOUNT · ৳100</button>');
+          document.getElementById("actionModal").classList.add("show");
+          atiearnUpdateScrollLock();
+          return;
+        }
+        atiearnOpenFixedSalaryPanel();
+        return;
+      }
+      if(key==="wallet") {
+        openAction("Main BDT Balance",
           "আপনার main BDT balance, deposits, rewards এবং withdrawal history Wallet tab-এ দেখা যাবে।");
         return;
       }
