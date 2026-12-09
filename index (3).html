@@ -1231,6 +1231,13 @@
 @media(max-height:760px){.spin-premium-panel{max-height:96vh;padding-top:17px}.spin-wheel-stage{width:min(58vw,230px);height:min(58vw,230px);margin-top:12px;margin-bottom:12px}.spin-packages{max-height:22vh}}
 @media(prefers-reduced-motion:reduce){.spin-wheel-disc{transition-duration:1ms}.spin-launch-card{transition:none}}
 
+
+/* Profile leaderboard switcher */
+.profile-leaderboard-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.profile-leaderboard-tab{min-height:42px;padding:9px 10px;border:1px solid #dce5f2;border-radius:12px;background:#f7f9fd;color:#60708a;font:900 9px 'DM Sans',sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.profile-leaderboard-tab.active{border-color:#17469d;background:#eaf0fa;color:#123f96;box-shadow:0 0 0 2px rgba(20,64,150,.07)}
+.profile-leaderboard-foot{margin-top:10px;padding-top:9px;border-top:1px solid #edf0f4;color:#8993a2;font-size:8px;line-height:1.55}
+
 </style>
 </head>
 <body>
@@ -4652,6 +4659,115 @@
       atiearnUpdateAppInstallPanel();
     }
 
+    
+    // Profile Leaderboard hub: weekly Referral and weekly Spin reward rankings.
+    let atiearnProfileLeaderboardTab = "referral";
+
+    window.atiearnOpenProfileLeaderboard = function(){
+      if(!atiearnRequireLogin())return;
+      const title=document.getElementById("modalTitle");
+      const body=document.getElementById("modalBody");
+      if(!title||!body)return;
+      title.textContent="Leaderboard";
+      body.innerHTML=
+        '<div class="profile-leaderboard-tabs" role="tablist" aria-label="Leaderboard type">'+
+          '<button type="button" class="profile-leaderboard-tab active" id="profileReferralLeaderboardTab" role="tab" aria-selected="true" onclick="window.atiearnSwitchProfileLeaderboard(\'referral\')"><i class="fa-solid fa-people-group"></i> Referral Leaderboard</button>'+
+          '<button type="button" class="profile-leaderboard-tab" id="profileSpinLeaderboardTab" role="tab" aria-selected="false" onclick="window.atiearnSwitchProfileLeaderboard(\'spin\')"><i class="fa-solid fa-dharmachakra"></i> Spin Reward Leaderboard</button>'+
+        '</div>'+
+        '<div id="profileLeaderboardStatus" class="leaderboard-empty" aria-live="polite">Loading weekly ranking…</div>'+
+        '<div id="profileLeaderboardRows" class="profile-popup-list"></div>'+
+        '<div id="profileLeaderboardFoot" class="profile-leaderboard-foot">Ranking প্রতি সপ্তাহে বাংলাদেশ সময় সোমবার রাত ১২টায় refresh হয়।</div>'+
+        '<button type="button" class="leaderboard-refresh" style="width:100%;margin-top:11px" onclick="window.atiearnRefreshProfileLeaderboard()"><i class="fa-solid fa-rotate"></i> Refresh Ranking</button>';
+      document.getElementById("actionModal").classList.add("show");
+      atiearnUpdateScrollLock();
+      window.atiearnSwitchProfileLeaderboard("referral",true);
+    };
+
+    window.atiearnSwitchProfileLeaderboard = async function(tab,force=true){
+      if(!["referral","spin"].includes(tab))return;
+      if(!atiearnRequireLogin())return;
+      atiearnProfileLeaderboardTab=tab;
+      const referralButton=document.getElementById("profileReferralLeaderboardTab");
+      const spinButton=document.getElementById("profileSpinLeaderboardTab");
+      const status=document.getElementById("profileLeaderboardStatus");
+      const rowsEl=document.getElementById("profileLeaderboardRows");
+      const foot=document.getElementById("profileLeaderboardFoot");
+      if(!status||!rowsEl)return;
+      if(referralButton){
+        const active=tab==="referral";
+        referralButton.classList.toggle("active",active);
+        referralButton.setAttribute("aria-selected",String(active));
+      }
+      if(spinButton){
+        const active=tab==="spin";
+        spinButton.classList.toggle("active",active);
+        spinButton.setAttribute("aria-selected",String(active));
+      }
+      status.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Loading '+(tab==="referral"?"weekly referrals":"weekly spin rewards")+'…';
+      rowsEl.innerHTML="";
+      try{
+        if(tab==="referral"){
+          const {data,error}=await atiearnSupabase.rpc("get_weekly_referral_leaderboard");
+          if(error)throw error;
+          const leaderboard=Array.isArray(data?.leaderboard)?data.leaderboard:[];
+          status.textContent=leaderboard.length?"THIS WEEK · VERIFIED ACTIVE REFERRALS":"এই সপ্তাহে এখনো কোনো verified Active Referral নেই।";
+          rowsEl.innerHTML=leaderboard.length?leaderboard.map(item=>{
+            const rank=Number(item.rank||0);
+            const icon=rank===1?'<i class="fa-solid fa-trophy"></i>':rank===2?'<i class="fa-solid fa-medal"></i>':rank===3?'<i class="fa-solid fa-award"></i>':String(rank);
+            return '<div class="leaderboard-row"><span class="leaderboard-rank">'+icon+'</span><span class="leaderboard-person"><b>'+atiearnEscapeHtml(item.name||"Member")+'</b><small>All-time active referrals: '+Number(item.total_active_referrals||0)+'</small></span><span class="leaderboard-count">'+Number(item.weekly_active_referrals||0)+'<small>THIS WEEK</small></span></div>';
+          }).join(""):'<div class="leaderboard-empty"><i class="fa-solid fa-people-group"></i><br>এই সপ্তাহে কোনো verified Active Referral নেই।</div>';
+          const next=data?.next_refresh?new Date(data.next_refresh):null;
+          if(foot)foot.textContent=next&&!Number.isNaN(next.getTime())
+            ?"পরবর্তী weekly refresh: "+next.toLocaleString("en-BD",{weekday:"long",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Dhaka"})+" · Bangladesh time"
+            :"প্রতি সোমবার বাংলাদেশ সময় রাত ১২টায় referral ranking reset হবে।";
+        }else{
+          const {data,error}=await atiearnSupabase.rpc("get_spin_leaderboard",{p_limit:50});
+          if(error)throw error;
+          const leaderboard=Array.isArray(data)?data:[];
+          status.textContent=leaderboard.length?"THIS WEEK · VERIFIED SPIN REWARDS":"এই সপ্তাহে এখনো কোনো verified Spin reward নেই।";
+          rowsEl.innerHTML=leaderboard.length?leaderboard.map(item=>{
+            const rank=Number(item.rank_no||0);
+            const icon=rank===1?'<i class="fa-solid fa-trophy"></i>':rank===2?'<i class="fa-solid fa-medal"></i>':rank===3?'<i class="fa-solid fa-award"></i>':String(rank);
+            return '<div class="leaderboard-row"><span class="leaderboard-rank">'+icon+'</span><span class="leaderboard-person"><b>'+atiearnEscapeHtml(item.nickname||"Member")+'</b><small>Verified Spin rewards · This week</small></span><span class="leaderboard-count">'+atiearnFormatTaka(item.total_spin_earned)+'<small>THIS WEEK</small></span></div>';
+          }).join(""):'<div class="leaderboard-empty"><i class="fa-solid fa-dharmachakra"></i><br>এই সপ্তাহে কোনো verified Spin reward নেই।</div>';
+          if(foot)foot.textContent="Spin Reward ranking প্রতি সোমবার বাংলাদেশ সময় রাত ১২টায় reset হয়।";
+        }
+      }catch(error){
+        status.textContent=(tab==="referral"?"Referral":"Spin Reward")+" leaderboard load হয়নি।";
+        rowsEl.innerHTML='<div class="leaderboard-empty">'+atiearnEscapeHtml(error?.message||"আবার Refresh করুন।")+'</div>';
+        if(foot)foot.textContent="Connection error · আবার Refresh করুন।";
+      }
+    };
+
+    window.atiearnRefreshProfileLeaderboard = function(){
+      return window.atiearnSwitchProfileLeaderboard(atiearnProfileLeaderboardTab,true);
+    };
+
+    window.atiearnOpenRedeemCodePanel = function(){
+      if(!atiearnRequireLogin())return;
+      const title=document.getElementById("modalTitle");
+      const body=document.getElementById("modalBody");
+      if(!title||!body)return;
+      if(atiearnProfile?.is_active!==true){
+        title.textContent="Redeem Code Locked";
+        body.innerHTML=
+          '<div class="profile-popup-card"><strong><i class="fa-solid fa-lock"></i> Redeem Code Locked</strong><small>Redeem code ব্যবহার করতে আগে account activation complete হতে হবে। ৳100 activation payment Admin approve করলেই Redeem Code unlock হবে।</small></div>'+
+          (atiearnActivationPending
+            ?'<div class="popup-note"><i class="fa-solid fa-clock"></i> আপনার activation request Admin review-এ pending আছে। Approval হলে Redeem Code automatically unlock হবে।</div>'
+            :'<button type="button" class="gbtn full" onclick="closeAction();atiearnOpenActivationPayment()">ACTIVATE ACCOUNT · ৳100</button>');
+      }else{
+        title.textContent="Redeem Code";
+        body.innerHTML=
+          '<div class="profile-popup-card"><strong>Exchange your reward code</strong><small>Admin থেকে পাওয়া valid redeem code লিখুন। Code যাচাই হলে reward আপনার main BDT balance-এ যোগ হবে। একটি code এক account-এ একবারই ব্যবহার করা যাবে।</small></div>'+
+          '<label for="previewRedeemCode" style="display:block;font-size:8px;font-weight:900;color:#8a909a;margin:12px 0 5px">REDEEM CODE</label>'+
+          '<input id="previewRedeemCode" class="popup-select" type="text" placeholder="Enter your code" maxlength="32" autocomplete="off" style="text-transform:uppercase">'+
+          '<button type="button" class="gbtn full" id="redeemCodeSubmitBtn" onclick="atiearnRedeemRewardCode()">REDEEM CODE</button>'+
+          '<div id="redeemCodeResult" class="popup-note" hidden aria-live="polite"></div>';
+      }
+      document.getElementById("actionModal").classList.add("show");
+      atiearnUpdateScrollLock();
+    };
+
     function openProfilePopup(key) {
       if(!atiearnRequireLogin()) return;
       if(key === "app") {
@@ -4714,8 +4830,12 @@
         return;
       }
       if(key==="vip") {atiearnOpenVipReferralPanel();return;}
-      if(key==="redeem" || key==="leaderboard" || key==="vip") {
-        openAction("Not connected yet","এই feature-এর জন্য verified policy ও আলাদা secure backend প্রয়োজন। এখনো live নয়।");
+      if(key==="leaderboard") {
+        window.atiearnOpenProfileLeaderboard();
+        return;
+      }
+      if(key==="redeem") {
+        window.atiearnOpenRedeemCodePanel();
         return;
       }
       if(key==="security") {
